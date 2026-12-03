@@ -404,12 +404,13 @@ html.dark #screen-login .bg-white.rounded-xl [data-lang-set] { color: #fff !impo
 :root { --pc-bg:#fff; --pc-fg:#1d1416; --pc-mut:#6b5f62; --pc-line:rgba(0,0,0,.09); --pc-soft:#f7f1f2; --pc-maroon:#7b1e2b; --pc-gold:#c9a227; }
 html.dark { --pc-bg:#1b1416; --pc-fg:#f4eef0; --pc-mut:#b9aab0; --pc-line:rgba(255,255,255,.12); --pc-soft:#26191c; }
 html.pc-open { overflow: hidden; }
-#pc-modal { position: fixed; inset: 0; z-index: 9000; background: rgba(20,6,10,.62); display: flex; align-items: flex-end; justify-content: center; animation: pcfade .18s ease; }
-@media (min-width: 720px) { #pc-modal { align-items: center; } }
+#modal-pc.hidden { display: none; }
+#modal-pc { position: fixed; inset: 0; height: 100vh; height: 100dvh; z-index: 9000; background: rgba(20,6,10,.62); display: flex; align-items: flex-end; justify-content: center; animation: pcfade .18s ease; }
+@media (min-width: 720px) { #modal-pc { align-items: center; } }
 @keyframes pcfade { from { opacity: 0; } }
-.pc-box { width: 100%; max-width: 760px; max-height: 92vh; display: flex; flex-direction: column; background: var(--pc-bg); color: var(--pc-fg); border-radius: 22px 22px 0 0; box-shadow: 0 -20px 60px rgba(0,0,0,.4); overflow: hidden; }
+.pc-box { width: 100%; max-width: 760px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); display: flex; flex-direction: column; background: var(--pc-bg); color: var(--pc-fg); border-radius: 22px 22px 0 0; box-shadow: 0 -20px 60px rgba(0,0,0,.4); overflow: hidden; }
 @media (min-width: 720px) { .pc-box { border-radius: 22px; max-height: 86vh; } }
-.pc-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 20px 8px; border-top: 4px solid var(--pc-gold); }
+.pc-head { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 14px 8px; border-top: 4px solid var(--pc-gold); }
 .pc-eyebrow { font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--pc-gold); font-weight: 700; margin: 0 0 4px; }
 .pc-head h2 { font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; margin: 0; color: var(--pc-fg); }
 .pc-x { font-size: 28px; line-height: 1; border: 0; background: transparent; color: var(--pc-mut); padding: 2px 8px; cursor: pointer; }
@@ -475,6 +476,10 @@ html.dark .tv-bars i.cur { background: #f3dc8a; }
 .tv-back { display: inline-flex; align-items: center; gap: 4px; }
 .tv-ctl button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .yes { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(201,162,39,.2); color: var(--pc-maroon); vertical-align: -3px; } html.dark .yes { color: #f3dc8a; }
+.pc-back { flex: none; display: inline-flex; align-items: center; gap: 2px; border: 0; background: var(--pc-soft); color: var(--pc-maroon); font-weight: 650; font-size: 13px; border-radius: 99px; padding: 8px 12px 8px 8px; cursor: pointer; } html.dark .pc-back { color: #f3dc8a; }
+.pc-ht { flex: 1; min-width: 0; } .pc-head h2 { font-size: 19px; }
+.pc-tabs, .pc-body { overscroll-behavior: contain; }
+.pc-x { flex: none; }
 </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
@@ -11719,6 +11724,9 @@ function init() {
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
   };
   const svg = (n, sz) => '<svg viewBox="0 0 24 24" width="' + (sz || 18) + '" height="' + (sz || 18) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
+  const loaded = {};
+  function loadPack(name) { if (loaded[name]) return loaded[name]; return (loaded[name] = new Promise(r => { const sc = document.createElement('script'); sc.src = name + '-pack.js?v=1'; sc.onload = () => r(true); sc.onerror = () => r(false); document.head.appendChild(sc); })); }
+  const helpSrc = (id, n) => (window.PC_PACK && PC_PACK.help && PC_PACK.help[id + '-' + n]) || ('help/' + id + '-' + n + '.jpg');
   const tile = (n, lg) => '<span class="ic' + (lg ? ' lg' : '') + '">' + svg(n, lg ? 22 : 17) + '</span>';
   const role = () => (DB && DB.auth && DB.auth.role) || '';
   function who() {
@@ -11923,17 +11931,19 @@ function init() {
 
   /* ---------- modal shell ---------- */
   function modal(title, tabs, cur, onTab) {
-    let m = $('#pc-modal'); if (m) m.remove();
-    m = document.createElement('div'); m.id = 'pc-modal';
-    m.innerHTML = '<div class="pc-box"><div class="pc-head"><div><p class="pc-eyebrow">San Juan Baño High School</p><h2>' + esc(title) + '</h2></div><button type="button" class="pc-x" aria-label="Close">×</button></div>' +
+    let m = $('#modal-pc'); if (m) m.remove();
+    m = document.createElement('div'); m.id = 'modal-pc'; m.className = 'fixed';
+    m.innerHTML = '<div class="pc-box"><div class="pc-head"><button type="button" class="pc-back" aria-label="Back">' + svg('prev', 20) + '<span>' + tr('Back', 'Bumalik') + '</span></button><div class="pc-ht"><p class="pc-eyebrow">San Juan Baño High School</p><h2>' + esc(title) + '</h2></div><button type="button" class="pc-x" aria-label="Close">×</button></div>' +
       '<div class="pc-tabs">' + tabs.map(t => '<button type="button" data-t="' + t[0] + '" class="' + (t[0] === cur ? 'on' : '') + '">' + esc(t[1]) + (t[2] ? '<em>' + t[2] + '</em>' : '') + '</button>').join('') + '</div><div class="pc-body" id="pc-body"></div></div>';
     document.body.appendChild(m); document.documentElement.classList.add('pc-open');
-    m.querySelector('.pc-x').addEventListener('click', closeModal);
+    m.querySelector('.pc-x').addEventListener('click', closeModal); m.querySelector('.pc-back').addEventListener('click', closeModal);
+    try { history.pushState({ pcm: 1 }, ''); } catch (e) {}
     m.addEventListener('click', e => { if (e.target === m) closeModal(); });
     m.querySelectorAll('.pc-tabs button').forEach(b => b.addEventListener('click', () => { if (typeof stopTv === 'function') stopTv(); $('#pc-body').onclick = null; m.querySelectorAll('.pc-tabs button').forEach(x => x.classList.toggle('on', x === b)); onTab(b.dataset.t); }));
     onTab(cur); return m;
   }
-  function closeModal() { if (typeof stopTv === 'function') stopTv(); const m = $('#pc-modal'); if (m) m.remove(); document.documentElement.classList.remove('pc-open'); }
+  function closeModal(fromPop) { if (typeof stopTv === 'function') stopTv(); const m = $('#modal-pc'); if (m) m.remove(); document.documentElement.classList.remove('pc-open'); try { if (fromPop !== true && history.state && history.state.pcm) history.back(); } catch (e) {} }
+  window.addEventListener('popstate', () => { const m = $('#modal-pc'); if (m && m.classList.contains('hidden')) closeModal(true); });
   const body = html => { const b = $('#pc-body'); if (b) { b.innerHTML = html; b.scrollTop = 0; } };
 
   /* ---------- guide ---------- */
@@ -12038,7 +12048,7 @@ function init() {
   function tutOrder() { const r = role(); return TUTS.slice().sort((a, b) => (b.roles.includes(r) ? 1 : 0) - (a.roles.includes(r) ? 1 : 0)); }
   function tutListHtml(pre) {
     const list = pre ? TUTS.filter(t => t.id === 'sa' || t.id === 'ta') : tutOrder();
-    return '<p class="pc-lead">' + tr('Short picture guides. Tap one to watch; it plays by itself like a video.', 'Maiikling gabay na may larawan. Pindutin para panoorin; kusa itong tumatakbo na parang video.') + '</p><div class="tv-list">' + list.map(t => '<button type="button" class="tv-card" data-tut="' + t.id + '"><img loading="lazy" alt="" src="help/' + t.id + '-1.jpg" onerror="this.style.display=\'none\'"><span class="tv-meta">' + tile(t.ico, 1) + '<b>' + esc(tr(t.t[0], t.t[1])) + '</b><small>' + t.f.length + ' ' + tr('steps', 'hakbang') + '</small></span></button>').join('') + '</div>';
+    return '<p class="pc-lead">' + tr('Short picture guides. Tap one to watch; it plays by itself like a video.', 'Maiikling gabay na may larawan. Pindutin para panoorin; kusa itong tumatakbo na parang video.') + '</p><div class="tv-list">' + list.map(t => '<button type="button" class="tv-card" data-tut="' + t.id + '"><img loading="lazy" alt="" src="' + helpSrc(t.id, 1) + '" onerror="this.style.display=\'none\'"><span class="tv-meta">' + tile(t.ico, 1) + '<b>' + esc(tr(t.t[0], t.t[1])) + '</b><small>' + t.f.length + ' ' + tr('steps', 'hakbang') + '</small></span></button>').join('') + '</div>';
   }
   function tutPlay(id, pre) {
     stopTv(); const T = TUTS.find(t => t.id === id); if (!T) return; let i = 0, playing = true;
@@ -12046,12 +12056,12 @@ function init() {
     const draw = () => {
       const cap = tr(T.f[i][0], T.f[i][1]);
       body('<div class="tv"><button type="button" class="tv-back">' + svg('prev', 14) + tr('All guides', 'Lahat ng gabay') + '</button><h3>' + esc(tr(T.t[0], T.t[1])) + '</h3>' +
-        '<div class="tv-stage"><img id="tv-img" alt="' + esc(cap) + '" src="help/' + id + '-' + (i + 1) + '.jpg"><div class="tv-miss" hidden>' + tr('Picture not available. Follow the words below.', 'Walang larawan. Sundin ang mga salita sa ibaba.') + '</div></div>' +
+        '<div class="tv-stage"><img id="tv-img" alt="' + esc(cap) + '" src="' + helpSrc(id, i + 1) + '"><div class="tv-miss" hidden>' + tr('Picture not available. Follow the words below.', 'Walang larawan. Sundin ang mga salita sa ibaba.') + '</div></div>' +
         '<div class="tv-bars">' + T.f.map((_, k) => '<i data-k="' + k + '" class="' + (k < i ? 'done' : k === i ? 'cur' : '') + '"></i>').join('') + '</div>' +
         '<p class="tv-step">' + tr('Step ', 'Hakbang ') + (i + 1) + ' / ' + n + '</p><p class="tv-cap">' + esc(cap) + '</p>' +
         '<div class="tv-ctl"><button type="button" data-a="prev"' + (i === 0 ? ' disabled' : '') + ' aria-label="Previous">' + svg('prev', 18) + '</button><button type="button" data-a="play" class="main">' + (playing ? svg('pause', 16) + tr('Pause', 'Pause') : (i === n - 1 ? svg('replay', 16) + tr('Replay', 'Ulitin') : svg('play', 16) + tr('Play', 'Play'))) + '</button><button type="button" data-a="next" aria-label="Next"' + (i === n - 1 ? ' disabled' : '') + '>' + svg('next', 18) + '</button></div></div>');
       const im = $('#tv-img'); if (im) im.addEventListener('error', () => { im.style.display = 'none'; const m = $('.tv-miss'); if (m) m.hidden = false; });
-      if (i + 1 < n) { const pr = new Image(); pr.src = 'help/' + id + '-' + (i + 2) + '.jpg'; }
+      if (i + 1 < n) { const pr = new Image(); pr.src = helpSrc(id, i + 2); }
     };
     const go = k => { i = Math.max(0, Math.min(n - 1, k)); draw(); };
     const tick = () => { if (!playing) return; if (i < n - 1) go(i + 1); else { playing = false; stopTv(); draw(); } };
@@ -12071,7 +12081,8 @@ function init() {
   function wireTutList(pre) { $('#pc-body').onclick = e => { const b = e.target.closest('[data-tut]'); if (b) tutPlay(b.dataset.tut, pre); }; }
   function openTutorials(pre, id) {
     modal(tr('Watch & learn', 'Panoorin at matuto'), [], '', () => {});
-    body(tutListHtml(pre)); wireTutList(pre); if (id) tutPlay(id, pre);
+    body('<p class="pc-lead">' + tr('Loading…', 'Naglo-load…') + '</p>');
+    loadPack('help').then(() => { if (!$('#modal-pc')) return; body(tutListHtml(pre)); wireTutList(pre); if (id) tutPlay(id, pre); });
   }
   window.pcOpenTut = openTutorials;
   function mountHowTo() {
@@ -12095,7 +12106,7 @@ function init() {
     if (r === 'teacher' || r === 'admin') tabs.push(['req', tr('Requests', 'Mga request'), n || '']);
     modal(first ? tr('Welcome! Quick guide', 'Maligayang pagdating! Maikling gabay') : tr('Help & guide', 'Tulong at gabay'), tabs, tab || 'guide', t => {
       if (t === 'guide') body(guideHtml() + (first ? '<button type="button" class="pc-btn" id="pc-done">' + tr('Got it, let me start', 'Sige, simulan na') + '</button>' : ''));
-      else if (t === 'tut') { stopTv(); body(tutListHtml(false)); wireTutList(false); }
+      else if (t === 'tut') { stopTv(); body('<p class="pc-lead">' + tr('Loading…', 'Naglo-load…') + '</p>'); loadPack('help').then(() => { const tb = $('.pc-tabs .on'); if ($('#modal-pc') && tb && tb.dataset.t === 'tut') { body(tutListHtml(false)); wireTutList(false); } }); }
       else if (t === 'report') { body(reportHtml()); wireReport(); }
       else if (t === 'fb') { body(fbHtml()); wireFb(); }
       else if (t === 'req') { body(requestsHtml()); wireReq(); }
@@ -12269,7 +12280,7 @@ function init() {
   /* daily local copy for admins and teachers (cheap safety net) */
   setTimeout(() => { try { if (DB && DB.auth && (DB.auth.role === 'admin')) takeSnap(false); } catch (e) {} }, 15000);
   setTimeout(measureSkew, 2500);
-  window.pcConfirm = confirmCard; window.pcOpenHelp = openHelp; window.pcOpenPilot = openPilot;
+  window.loadBgPack = () => loadPack('bg'); window.pcConfirm = confirmCard; window.pcOpenHelp = openHelp; window.pcOpenPilot = openPilot;
   document.addEventListener('click', e => { const b = e.target.closest('[data-pc-help]'); if (b) openHelp('guide'); });
 })();
 
@@ -12279,7 +12290,7 @@ function init() {
   function slides() { return Array.from(document.querySelectorAll('.auth-bg i')).filter((el, k) => k === 0 || el.dataset.ok); }
   function show() { const a = slides(); if (!a.length) return; document.querySelectorAll('.auth-bg i').forEach(el => el.classList.remove('on')); a[i % a.length].classList.add('on'); }
   /* pictures 2-10 live in the bg/ folder and load after the page is ready, so the portal opens faster; a missing file is simply skipped */
-  window.addEventListener('load', () => setTimeout(() => { document.querySelectorAll('.auth-bg i').forEach((el, k) => { if (k === 0) return; const im = new Image(); im.onload = () => { el.style.backgroundImage = 'url(bg/' + (k + 1) + '.jpg)'; el.dataset.ok = '1'; }; im.src = 'bg/' + (k + 1) + '.jpg'; }); }, 1500));
+  window.addEventListener('load', () => setTimeout(() => { (window.loadBgPack ? window.loadBgPack() : Promise.resolve()).then(() => { document.querySelectorAll('.auth-bg i').forEach((el, k) => { if (k === 0) return; const src = (window.PC_PACK && PC_PACK.bg && PC_PACK.bg[k + 1]) || ('bg/' + (k + 1) + '.jpg'); const im = new Image(); im.onload = () => { el.style.backgroundImage = 'url(' + src + ')'; el.dataset.ok = '1'; }; im.src = src; }); }); }, 1500));
   function visible() { const bg = document.querySelector('.auth-bg'); return bg && getComputedStyle(bg).display !== 'none'; }
   function tick() { if (!visible()) { clearInterval(t); t = null; return; } i++; show(); }
   function repaint() {
