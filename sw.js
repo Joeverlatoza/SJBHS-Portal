@@ -1,5 +1,5 @@
 /* SJBHS Portal service worker: network-first so updates show right away; the app shell and libraries are kept for offline use. */
-const CACHE = 'attendly-v81';
+const CACHE = 'attendly-v84';
 const SHELL = ['./', './index.html'];
 // Libraries the page needs. They are saved on install so the portal still has its styling, icons and scanner in airplane mode.
 const LIBS = [
@@ -26,6 +26,7 @@ async function shell() { return (await caches.match('./index.html', { ignoreSear
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  if (/\.mp4$/i.test(new URL(req.url).pathname) || req.headers.has('range')) return;
   const url = new URL(req.url);
   if (url.hostname.endsWith('supabase.co') || url.pathname.includes('/auth/')) return;
   e.respondWith((async () => {
