@@ -474,6 +474,7 @@ html.dark .tv-bars i.cur { background: #f3dc8a; }
 .vp-steps b { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #f1e6e8; color: #7a1d2c; display: grid; place-items: center; font-size: 12px; }
 .vp-steps button.on { border-color: #c9a227; background: #fff8e1; }
 .vp-steps button.on b { background: #c9a227; color: #2c1a05; }
+.vp-off { margin: 8px 2px 0; font-size: 12px; color: #1b7f4b; font-weight: 600; }
 .vp-ok { font-style: normal; color: #1b7f4b; font-weight: 700; }
 html.dark .vp-lang { background: #2d1a1f; } html.dark .vp-lang button { color: #d9bfc4; } html.dark .vp-steps button { background: #231316; border-color: #4a2a31; color: #eadfe1; } html.dark .vp-steps b { background: #3a2026; color: #f0c93d; } html.dark .vp-steps button.on { background: #3a2f12; }
 .vp { position: relative; background: #1b0a0e; border-radius: 18px; padding: 8px; display: grid; place-items: center; }
@@ -12108,9 +12109,19 @@ function init() {
   function vidListHtml(pre) {
     const r = role(), lg = vl(), dn = vdone(); let list = VIDS.filter(v => pre ? !/^(qr|attend)/.test(v.id) : true);
     list = list.slice().sort((a, b) => (b.roles.includes(r) ? 1 : 0) - (a.roles.includes(r) ? 1 : 0));
-    return '<p class="pc-lead">' + tr('Short real videos of the portal, in English or Filipino. Tap one to watch.', 'Maiikling totoong video ng portal, sa English o Filipino. Pindutin para panoorin.') + '</p><div class="tv-list">' + list.map(v => { const D = v.d[lg]; return '<button type="button" class="tv-card" data-vid="' + v.id + '"><span class="vp-th"><img alt="" src="' + D.poster + '"><i>' + svg('play', 14) + '</i></span><span class="tv-meta">' + tile(v.ico, 1) + '<b>' + esc(v.t[lg === 'fil' ? 1 : 0]) + '</b><small>' + vfmt(D.dur) + ' · ' + D.cues.length + ' ' + tr('steps', 'hakbang') + (dn[v.id] ? ' · <em class="vp-ok">' + tr('Watched', 'Napanood na') + '</em>' : '') + '</small></span></button>'; }).join('') + '</div>';
+    return '<p class="pc-lead">' + tr('Short real videos of the portal, in English or Filipino. Tap one to watch.', 'Maiikling totoong video ng portal, sa English o Filipino. Pindutin para panoorin.') + '</p><div class="tv-list">' + list.map(v => { const D = v.d[lg]; return '<button type="button" class="tv-card" data-vid="' + v.id + '"><span class="vp-th"><img alt="" src="' + D.poster + '"><i>' + svg('play', 14) + '</i></span><span class="tv-meta">' + tile(v.ico, 1) + '<b>' + esc(v.t[lg === 'fil' ? 1 : 0]) + '</b><small>' + vfmt(D.dur) + ' · ' + D.cues.length + ' ' + tr('steps', 'hakbang') + (dn[v.id] ? ' · <em class="vp-ok">' + tr('Watched', 'Napanood na') + '</em>' : '') + '</small></span></button>'; }).join('') + '</div><p class="vp-off" id="vp-stat"></p>';
   }
-  function wireVidList(pre) { $('#pc-body').onclick = e => { const b = e.target.closest('[data-vid]'); if (b) vidPlay(b.dataset.vid, pre); }; }
+  function vidStat() { const el = $('#vp-stat'); if (!el) return; const lg = vl(); const ok = () => { const e = $('#vp-stat'); if (e) e.textContent = tr('Videos are saved on this phone. They work without internet.', 'Naka-save na sa phone na ito ang mga video. Gumagana kahit walang internet.'); }; const no = () => { const e = $('#vp-stat'); if (e) { e.style.color = '#8a6d1d'; e.textContent = tr('Saving videos for offline… keep the portal open while online.', 'Sine-save ang mga video para sa offline… iwanang bukas ang portal habang may internet.'); } }; try { if (vblob[Object.keys(vblob)[0]] || (window.PC_PACK && PC_PACK['vid-' + lg])) return ok(); if (window.caches) caches.match('vid-' + lg + '-pack.js', { ignoreSearch: true }).then(r => r ? ok() : no()).catch(no); else no(); } catch (e) { no(); } }
+  function wireVidList(pre) { vidStat(); $('#pc-body').onclick = e => { const b = e.target.closest('[data-vid]'); if (b) vidPlay(b.dataset.vid, pre); }; }
+  const vblob = {};
+  function vidSrc(id, lg) {
+    const k = id + '|' + lg; if (vblob[k]) return Promise.resolve([vblob[k], 1]);
+    return loadPack('vid-' + lg).then(() => {
+      const P = window.PC_PACK && PC_PACK['vid-' + lg];
+      if (P && P[id]) { try { const bin = atob(P[id]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); vblob[k] = URL.createObjectURL(new Blob([u8], { type: 'video/mp4' })); return [vblob[k], 1]; } catch (e) {} }
+      return ['vid-' + id + '-' + lg + '.mp4?v=3', 0];
+    });
+  }
   function vidPlay(id, pre, lang) {
     const V = vget(id); if (!V) return; stopTv(); const lg = lang || vl(), D = V.d[lg];
     const sib = /^(signup|login)-/.test(id) ? (id.startsWith('signup') ? 'login' : 'signup') + '-' + id.split('-')[1] : '';
@@ -12118,14 +12129,14 @@ function init() {
     const order = VIDS.filter(v => pre ? !/^(qr|attend)/.test(v.id) : true).filter(v => v.roles.includes(role()) || pre); const nx = order[(order.findIndex(v => v.id === id) + 1) % order.length];
     body('<div class="tv"><button type="button" class="tv-back">' + svg('prev', 14) + tr('All videos', 'Lahat ng video') + '</button><h3>' + esc(V.t[lg === 'fil' ? 1 : 0]) + '</h3>' +
       '<div class="vp-lang" role="group">' + ['en', 'fil'].map(k => '<button type="button" data-lg="' + k + '" class="' + (k === lg ? 'on' : '') + '">' + (k === 'en' ? 'English' : 'Filipino') + '</button>').join('') + '</div>' +
-      '<div class="vp"><video id="vp-video" playsinline muted autoplay controls preload="auto" poster="' + D.poster + '" src="vid-' + id + '-' + lg + '.mp4?v=3"></video><div class="vp-load">' + tr('Loading video…', 'Naglo-load ang video…') + '</div></div>' +
+      '<div class="vp"><video id="vp-video" playsinline muted autoplay controls preload="auto" poster="' + D.poster + '"></video><div class="vp-load">' + tr('Loading video…', 'Naglo-load ang video…') + '</div></div>' +
       '<ol class="vp-steps">' + D.cues.map((c, i) => '<li><button type="button" data-seek="' + c[0] + '" data-i="' + i + '"><b>' + (i + 1) + '</b><span>' + esc(c[1]) + '</span></button></li>').join('') + '</ol>' +
       '<div class="tv-ctl"><button type="button" data-a="replay" class="main">' + svg('replay', 16) + tr('Replay', 'Ulitin') + '</button><button type="button" data-a="slow">' + tr('Slow', 'Mabagal') + ' 0.75×</button>' + (S ? '<button type="button" data-a="sib">' + esc(S.t[lg === 'fil' ? 1 : 0]) + '</button>' : '') + (nx && nx.id !== id ? '<button type="button" data-a="next">' + tr('Next video', 'Susunod na video') + '</button>' : '') + '</div></div>');
     const v = $('#vp-video'), ld = $('.vp-load'), btns = [...document.querySelectorAll('.vp-steps button')]; let ci = -1;
     const upd = () => { let k = -1; for (let i = 0; i < D.cues.length; i++) if (D.cues[i][0] <= v.currentTime + 0.2) k = i; if (k !== ci) { ci = k; btns.forEach((b, i) => b.classList.toggle('on', i === k)); } if (v.duration && v.currentTime / v.duration > 0.8) vmark(id); };
     v.addEventListener('timeupdate', upd); v.addEventListener('playing', () => { if (ld) ld.style.display = 'none'; }); v.addEventListener('loadeddata', () => { if (ld) ld.style.display = 'none'; });
     v.addEventListener('error', () => { stopTv(); body('<p class="pc-lead">' + tr('The video could not load. Here is the picture guide instead.', 'Hindi ma-load ang video. Narito ang gabay na may larawan.') + '</p>'); loadPack('help').then(() => { if ($('#modal-pc')) tutPlay(V.fb, pre); }); });
-    const p = v.play(); if (p && p.catch) p.catch(() => { if (ld) ld.style.display = 'none'; });
+    vidSrc(id, lg).then(r => { if (!document.body.contains(v)) return; v.src = r[0]; if (r[1] && ld) { ld.style.display = 'none'; const n = document.createElement('p'); n.className = 'vp-off'; n.textContent = tr('Saved on this phone. Plays without internet.', 'Naka-save sa phone na ito. Gumagana kahit walang internet.'); v.closest('.vp').after(n); } const p = v.play(); if (p && p.catch) p.catch(() => { if (ld) ld.style.display = 'none'; }); });
     $('#pc-body').onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('tv-back')) { v.pause(); $('#pc-body').onclick = null; body(vidListHtml(pre)); wireVidList(pre); return; }
@@ -12358,7 +12369,7 @@ function init() {
   /* daily local copy for admins and teachers (cheap safety net) */
   setTimeout(() => { try { if (DB && DB.auth && (DB.auth.role === 'admin')) takeSnap(false); } catch (e) {} }, 15000);
   setTimeout(measureSkew, 2500);
-  window.loadBgPack = () => loadPack('bg'); window.pcConfirm = confirmCard; window.pcOpenHelp = openHelp; window.pcOpenPilot = openPilot;
+  window.loadBgPack = () => loadPack('bg'); window.loadVidPack = () => loadPack('vid-' + vl()); window.pcConfirm = confirmCard; window.pcOpenHelp = openHelp; window.pcOpenPilot = openPilot;
   document.addEventListener('click', e => { const b = e.target.closest('[data-pc-help]'); if (b) openHelp('guide'); });
 })();
 
@@ -12368,6 +12379,7 @@ function init() {
   function slides() { return Array.from(document.querySelectorAll('.auth-bg i')).filter((el, k) => k === 0 || el.dataset.ok); }
   function show() { const a = slides(); if (!a.length) return; document.querySelectorAll('.auth-bg i').forEach(el => el.classList.remove('on')); a[i % a.length].classList.add('on'); }
   /* pictures 2-10 live in the bg/ folder and load after the page is ready, so the portal opens faster; a missing file is simply skipped */
+  window.addEventListener('load', () => setTimeout(() => { try { if (!(navigator.connection && navigator.connection.saveData) && navigator.onLine) window.loadVidPack && window.loadVidPack(); } catch (e) {} }, 1200));
   window.addEventListener('load', () => setTimeout(() => { (window.loadBgPack ? window.loadBgPack() : Promise.resolve()).then(() => { document.querySelectorAll('.auth-bg i').forEach((el, k) => { if (k === 0) return; const fn = [1, 2, 3, 4, 5, 8, 9, 10][k]; const src = (window.PC_PACK && PC_PACK.bg && PC_PACK.bg[fn]) || ('bg/' + fn + '.jpg'); const im = new Image(); im.onload = () => { el.style.backgroundImage = 'url(' + src + ')'; el.dataset.ok = '1'; }; im.src = src; }); }); }, 1500));
   function visible() { const bg = document.querySelector('.auth-bg'); return bg && getComputedStyle(bg).display !== 'none'; }
   function tick() { if (!visible()) { clearInterval(t); t = null; return; } i++; show(); }

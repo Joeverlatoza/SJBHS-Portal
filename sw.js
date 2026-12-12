@@ -1,5 +1,5 @@
 /* SJBHS Portal service worker: network-first so updates show right away; the app shell and libraries are kept for offline use. */
-const CACHE = 'attendly-v84';
+const CACHE = 'attendly-v86';
 const SHELL = ['./', './index.html'];
 // Libraries the page needs. They are saved on install so the portal still has its styling, icons and scanner in airplane mode.
 const LIBS = [
@@ -10,10 +10,12 @@ const LIBS = [
   'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'
 ];
+// Video packs: saved at install so the tutorials work offline right after the first visit.
+const PACKS = ['./vid-en-pack.js?v=1', './vid-fil-pack.js?v=1'];
 const OFFLINE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title><body style="font-family:system-ui;padding:2rem;text-align:center"><h2>You are offline</h2><p>Open the portal once while online so it can be saved on this phone, then it works offline.</p><button onclick="location.reload()" style="padding:.6rem 1rem;font-size:1rem">Try again</button>';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil((async () => { const c = await caches.open(CACHE); await Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))); await Promise.all(LIBS.map(async (u) => { try { const r = await fetch(new Request(u, { mode: 'no-cors' })); await c.put(u, r); } catch (e) {} })); })());
+  e.waitUntil((async () => { const c = await caches.open(CACHE); await Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))); await Promise.all(LIBS.map(async (u) => { try { const r = await fetch(new Request(u, { mode: 'no-cors' })); await c.put(u, r); } catch (e) {} })); await Promise.all(PACKS.map(async (u) => { try { if (!(await c.match(u))) await c.add(new Request(u)); } catch (e) {} })); })());
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
