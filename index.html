@@ -451,6 +451,11 @@ html.dark .pc-tabs button.on { color: #f3dc8a; }
 .sc-card { display: flex; gap: 14px; align-items: center; background: var(--pc-bg); color: var(--pc-fg); border: 2px solid; border-radius: 20px; padding: 14px 18px; box-shadow: 0 24px 50px -12px rgba(0,0,0,.5); max-width: 420px; width: 100%; }
 .sc-ico { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; }
 .sc-txt { display: grid; gap: 2px; min-width: 0; } .sc-txt b { font-size: 17px; } .sc-txt span { font-size: 14px; font-weight: 600; } .sc-txt small { font-size: 12px; color: var(--pc-mut); }
+.pc-tabs { flex: none; min-height: 46px; align-items: stretch; scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
+.pc-tabs::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.pc-tabs button { flex: none; min-height: 44px; scroll-snap-align: start; }
+.pc-body { scrollbar-width: thin; }
+.pc-body::-webkit-scrollbar { width: 5px; }
 .pc-tabs:empty { display: none; }
 .tv-list { display: grid; gap: 12px; } @media (min-width: 640px) { .tv-list { grid-template-columns: 1fr 1fr; } }
 .tv-card { display: flex; gap: 12px; align-items: center; text-align: left; border: 1px solid var(--pc-line); background: var(--pc-soft); border-radius: 16px; padding: 10px; cursor: pointer; color: var(--pc-fg); }
