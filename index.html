@@ -1051,7 +1051,7 @@ html.dark .vp-lang { background: #2d1a1f; } html.dark .vp-lang button { color: #
             </div>
             <p id="admin-teachers-empty" class="hidden text-sm text-slate-500 dark:text-slate-400 py-6 text-center">No teachers registered yet.</p>
           </div>
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <div id="stu-card-home" class="hidden"></div><div id="stu-card" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
             <h2 class="text-sm font-semibold">Upload student list</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Upload a section's list as Excel, CSV, PDF or Word (.docx). Only the name and the LRN are used. Each student gets an account right away and claims it by signing up with their LRN. Only the adviser and subject teachers of the section can see them.</p>
             <input id="stu-file" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.pdf,.docx" class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:text-sm file:font-medium file:px-3 file:py-2 hover:file:bg-indigo-700">
@@ -4786,6 +4786,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
       if (su.error) { toast(authErrText(su.error), 'error'); return; }
     } else { if (window.__loginFail) window.__loginFail(r.error); else toast('Incorrect email or password.', 'error'); return; }
   }
+  if (!(await window.sjOtp(email))) return;
   loginMethod = 'password';
   storeBrowserCredential(email, pw);
   finishLogin(email);
@@ -9988,13 +9989,13 @@ function stuApply() {
     }
   });
   if (!saveDB()) return;
-  stu.pending = null; stuRenderPrev(); renderAdminView();
+  stu.pending = null; stuRenderPrev(); renderAdminView(); try { renderRoster(); } catch (e) {}
   toast(added + ' student' + (added === 1 ? '' : 's') + ' added, ' + updated + ' updated. ' + notes.join(' '), 'success');
 }
 document.addEventListener('change', async ev => {
   const t = ev.target; if (!t) return;
   if (t.id === 'stu-file') {
-    if (!DB.auth || DB.auth.role !== 'admin') return;
+    if (!DB.auth || (DB.auth.role !== 'admin' && DB.auth.role !== 'teacher')) return;
     const f = t.files && t.files[0]; if (!f) return;
     const box = document.getElementById('stu-prev'); box.innerHTML = '<p class="text-xs text-slate-500">Reading the file...</p>';
     try {
@@ -10013,7 +10014,7 @@ document.addEventListener('change', async ev => {
 });
 document.addEventListener('click', ev => {
   if (ev.target.closest('[data-stu-cancel]')) { stu.pending = null; stuRenderPrev(); return; }
-  if (ev.target.closest('[data-stu-save]')) { if (!DB.auth || DB.auth.role !== 'admin') return; const miss = stu.pending && stu.pending.sections.some(s => !s.classId); if (miss) { toast('Choose a section for every list, or it will be skipped.', 'info'); } stuApply(); }
+  if (ev.target.closest('[data-stu-save]')) { if (!DB.auth || (DB.auth.role !== 'admin' && DB.auth.role !== 'teacher')) return; const miss = stu.pending && stu.pending.sections.some(s => !s.classId); if (miss) { toast('Choose a section for every list, or it will be skipped.', 'info'); } stuApply(); }
 });
 /* ---- admin: edit a student (name, LRN, section) ---- */
 document.addEventListener('click', ev => {
@@ -12199,12 +12200,14 @@ function init() {
   function openHelp(tab, first) {
     const r = role(), n = openCorrections();
     const tabs = [['guide', first ? tr('Welcome guide', 'Gabay') : tr('Guide', 'Gabay')], ['tut', tr('Videos', 'Videos')], ['report', tr('Report a problem', 'Mag-ulat')], ['fb', tr('Feedback', 'Feedback')]];
+    tabs.push(['sec', tr('Security', 'Seguridad')]);
     if (r === 'teacher' || r === 'admin') tabs.push(['req', tr('Requests', 'Mga request'), n || '']);
     modal(first ? tr('Welcome! Quick guide', 'Maligayang pagdating! Maikling gabay') : tr('Help & guide', 'Tulong at gabay'), tabs, tab || 'guide', t => {
       if (t === 'guide') body(guideHtml() + (first ? '<button type="button" class="pc-btn" id="pc-done">' + tr('Got it, let me start', 'Sige, simulan na') + '</button>' : ''));
       else if (t === 'tut') { stopTv(); body(vidListHtml(false)); wireVidList(false); }
       else if (t === 'report') { body(reportHtml()); wireReport(); }
       else if (t === 'fb') { body(fbHtml()); wireFb(); }
+      else if (t === 'sec') { body(window.sjSecHtml()); window.sjSecWire(); }
       else if (t === 'req') { body(requestsHtml()); wireReq(); }
       const d = $('#pc-done'); if (d) d.addEventListener('click', closeModal);
     });
@@ -12400,6 +12403,161 @@ function init() {
   document.addEventListener('DOMContentLoaded', () => { ['screen-start', 'screen-login'].forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el, { attributes: true, attributeFilter: ['style'] }); }); sync(); });
 })();
 document.addEventListener('DOMContentLoaded', init);
+</script>
+<script>
+/* ==================== SECURITY: OTP, one device, removal, login alerts ==================== */
+(function () {
+  'use strict';
+  const fil = () => { try { return APP_LANG === 'fil'; } catch (e) { return false; } };
+  const T = (en, tl) => (fil() ? tl : en);
+  const role = () => (DB && DB.auth && DB.auth.role) || '';
+  const acct = () => { if (!DB || !DB.auth) return null; return (DB.auth.role === 'teacher' ? DB.teachers : DB.students).find(x => x.id === DB.auth.userId) || null; };
+  const mail = () => { const a = acct(); return a && a.email ? normEmail(a.email) : ''; };
+  const esc = s => escapeHtml(String(s == null ? '' : s));
+  const validEmail = e => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(e) && e.length <= 120;
+  const blockedList = () => (DB.blockedEmails = DB.blockedEmails || []);
+  const isBlocked = e => !!e && blockedList().some(x => normEmail(x.email) === e);
+
+  /* ---------- 1) Email code (OTP) on every password login ---------- */
+  window.sjOtp = async function (email) {
+    if (DB.settings && DB.settings.requireOtp === false) return true;
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+    const send = async () => { const r = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }); return r.error || null; };
+    const bad = e => (e.status === 429 || /rate|too many|seconds/i.test(e.message || '')) ? T('Too many codes asked. Wait one minute, then try again.', 'Napakaraming hiningi na code. Maghintay ng isang minuto, tapos subukan ulit.') : T('Could not send the code. Try "Continue with Google", or tell your admin.', 'Hindi maipadala ang code. Subukan ang "Continue with Google", o sabihin sa admin.');
+    const err = await send(); if (err) { toast(bad(err), 'error'); return false; }
+    return new Promise(res => {
+      const d = document.createElement('div'); d.id = 'otp-modal';
+      d.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(20,6,10,.7);display:flex;align-items:center;justify-content:center;padding:16px';
+      d.innerHTML = '<div role="dialog" aria-modal="true" style="width:100%;max-width:380px;background:#fff;color:#2a1216;border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:inherit">' +
+        '<h3 style="font-size:17px;font-weight:700;margin:0 0 4px">' + T('Enter your login code', 'Ilagay ang login code') + '</h3>' +
+        '<p style="font-size:13px;color:#6b5b5e;margin:0 0 12px">' + T('We sent a code to ', 'Nagpadala kami ng code sa ') + '<b>' + esc(email) + '</b>. ' + T('It can take up to a minute. Check Spam too.', 'Maaaring abutin ng isang minuto. Tingnan din ang Spam.') + '</p>' +
+        '<input id="otp-in" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" style="width:100%;text-align:center;font-size:26px;letter-spacing:.35em;padding:10px;border:1.5px solid #d9c3c7;border-radius:12px;background:#fff;color:#2a1216">' +
+        '<button id="otp-ok" type="button" style="width:100%;margin-top:12px;background:#7a1427;color:#fff;font-weight:600;font-size:14px;border:0;border-radius:12px;padding:11px">' + T('Verify and log in', 'I-verify at mag-log in') + '</button>' +
+        '<div style="display:flex;justify-content:space-between;margin-top:10px;font-size:13px"><button id="otp-re" type="button" style="background:none;border:0;color:#7a1427;font-weight:600" disabled></button><button id="otp-x" type="button" style="background:none;border:0;color:#6b5b5e">' + T('Cancel', 'Kanselahin') + '</button></div></div>';
+      document.body.appendChild(d);
+      const inp = d.querySelector('#otp-in'), ok = d.querySelector('#otp-ok'), re = d.querySelector('#otp-re'); let left = 0, tm = null;
+      const tick = () => { re.disabled = left > 0; re.textContent = left > 0 ? T('Send again in ', 'Ipadala ulit sa ') + left + 's' : T('Send a new code', 'Magpadala ng bagong code'); };
+      const cool = () => { left = 60; tick(); clearInterval(tm); tm = setInterval(() => { left--; tick(); if (left <= 0) clearInterval(tm); }, 1000); }; cool();
+      const done = v => { clearInterval(tm); d.remove(); res(v); };
+      setTimeout(() => inp.focus(), 100);
+      inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 8); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok.click(); });
+      re.addEventListener('click', async () => { if (left > 0) return; const e2 = await send(); if (e2) toast(bad(e2), 'error'); else { toast(T('New code sent.', 'Naipadala na ang bagong code.'), 'success'); cool(); } });
+      d.querySelector('#otp-x').addEventListener('click', () => done(false));
+      ok.addEventListener('click', async () => {
+        const tk = inp.value.trim(); if (tk.length < 6) { toast(T('Type the code from your email.', 'I-type ang code mula sa email.'), 'warning'); return; }
+        ok.disabled = true; ok.textContent = '...';
+        const r = await sb.auth.verifyOtp({ email, token: tk, type: 'email' });
+        ok.disabled = false; ok.textContent = T('Verify and log in', 'I-verify at mag-log in');
+        if (r.error || !r.data || !r.data.session) { toast(T('Wrong or expired code.', 'Mali o expired na ang code.'), 'error'); inp.select(); return; }
+        done(true);
+      });
+    });
+  };
+
+  /* ---------- 2) After login: block removed students, one device, alert email ---------- */
+  function deviceId() { try { let d = localStorage.getItem('sj_dev'); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('sj_dev', d); } return d; } catch (e) { return 'x'; } }
+  function afterLogin(email) {
+    const r = role(); if (r !== 'student' && r !== 'teacher') return;
+    if (r === 'student') { try { sb.auth.signOut({ scope: 'others' }).catch(() => {}); } catch (e) {} }
+    let isNew = true; const key = 'sj_known_' + email, id = deviceId();
+    try { const k = JSON.parse(localStorage.getItem(key) || '[]'); isNew = !k.includes(id) && k.length > 0 ? true : !k.includes(id); if (!k.includes(id)) { k.push(id); localStorage.setItem(key, JSON.stringify(k.slice(-10))); } else isNew = false; } catch (e) {}
+    try {
+      sb.functions.invoke('account-guard', { body: { action: 'login_alert', method: (typeof loginMethod !== 'undefined' ? loginMethod : 'password'), isNew, ua: navigator.userAgent } }).then(x => {
+        const d = x && x.data; const a = acct(); if (!d || !a) return;
+        a.logins = [{ t: new Date().toISOString(), place: d.place || '', device: d.device || '', ip: d.ip || '', m: (typeof loginMethod !== 'undefined' ? loginMethod : '') }].concat(a.logins || []).slice(0, 5); saveDB();
+      }).catch(() => {});
+    } catch (e) {}
+    if (r === 'teacher') setTimeout(() => { const a = acct(); if (a && !a.alertEmail && !/@gmail\.com$/i.test(email) && window.pcOpenHelp && !document.getElementById('modal-pc')) { toast(T('Add your Gmail so we can warn you about new sign-ins.', 'Ilagay ang Gmail mo para maabisuhan ka sa bagong sign-in.'), 'warning'); window.pcOpenHelp('sec'); } }, 3000);
+    startGuard();
+  }
+  const _fl = finishLogin;
+  window.finishLogin = finishLogin = function (email) {
+    const e = normEmail(email), prev = DB.auth && DB.auth.loginAt;
+    if (loginRole === 'student' && isBlocked(e)) { try { sb.auth.signOut(); } catch (x) {} toast(T('This account was removed by your teacher. Ask your adviser.', 'Inalis ng guro ang account na ito. Magtanong sa adviser.'), 'error'); renderAuthGate(); return; }
+    _fl.apply(this, arguments);
+    if (DB.auth && DB.auth.loginAt !== prev) { try { afterLogin(e); } catch (x) {} }
+  };
+
+  /* ---------- 3) Guard: logged out if opened on another phone or removed ---------- */
+  let gt = null;
+  function kick(msg) { try { DB.auth = null; entrySet(null); saveDB(); if (sb) sb.auth.signOut({ scope: 'local' }).catch(() => {}); } catch (e) {} const m = document.getElementById('modal-pc'); if (m) m.remove(); document.documentElement.classList.remove('pc-open'); try { renderAuthGate(); } catch (e) {} toast(msg, 'warning'); }
+  const authErr = e => !!e && (e.name === 'AuthSessionMissingError' || e.status === 401 || e.status === 403 || /session|jwt|token|not exist/i.test(e.message || '')) && !/fetch|network|timeout/i.test((e.name || '') + (e.message || ''));
+  async function guard() {
+    if (!DB || !DB.auth || !sb) return;
+    const r = role(); if (r !== 'student') return;
+    if ((DB.removedIds || []).includes(DB.auth.userId) || isBlocked(mail())) { kick(T('This account was removed by your teacher.', 'Inalis ng guro ang account na ito.')); return; }
+    if (!navigator.onLine) return;
+    try { const x = await sb.auth.getUser(); if (x.error && authErr(x.error)) kick(T('Your account was opened on another phone, so you were logged out here.', 'Nabuksan ang account mo sa ibang phone, kaya na-log out ka dito.')); } catch (e) {}
+  }
+  function startGuard() { clearInterval(gt); gt = setInterval(guard, 45000); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) guard(); });
+  window.addEventListener('online', () => guard());
+  window.addEventListener('load', () => setTimeout(() => { if (DB && DB.auth) { startGuard(); guard(); } }, 4000));
+
+  /* ---------- 4) Teacher/admin: mark a student dropped or failed ---------- */
+  function callRemove(email, pw) { try { return sb.functions.invoke('account-guard', { body: { action: 'remove_account', email, password: pw || undefined } }).catch(() => {}); } catch (e) {} }
+  window.sjDropStudent = function (id, byAdmin) {
+    const st = DB.students.find(x => x.id === id); if (!st) return;
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(20,6,10,.7);display:flex;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML = '<div role="dialog" aria-modal="true" style="width:100%;max-width:380px;background:#fff;color:#2a1216;border-radius:18px;padding:20px;font-family:inherit"><h3 style="font-size:17px;font-weight:700;margin:0 0 6px">' + T('Remove this student?', 'Tanggalin ang estudyanteng ito?') + '</h3>' +
+      '<p style="font-size:13px;color:#6b5b5e;margin:0 0 10px"><b>' + esc(st.name) + '</b>. ' + T('The student is logged out on every phone, and the account, attendance, grades and submissions are deleted. This cannot be undone.', 'Malo-log out ang estudyante sa lahat ng phone, at made-delete ang account, attendance, grades at submissions. Hindi na ito mababawi.') + '</p>' +
+      '<label style="font-size:12px;font-weight:600">' + T('Reason', 'Dahilan') + '</label><select id="dr-why" style="width:100%;padding:9px;border:1.5px solid #d9c3c7;border-radius:10px;margin:4px 0 12px;background:#fff;color:#2a1216"><option value="Dropped">' + T('Dropped', 'Dropped') + '</option><option value="Failed">' + T('Failed', 'Bagsak') + '</option><option value="Transferred">' + T('Transferred', 'Lumipat ng school') + '</option></select>' +
+      '<div style="display:flex;gap:8px"><button id="dr-no" type="button" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid #d9c3c7;background:#fff;color:#2a1216">' + T('Cancel', 'Kanselahin') + '</button><button id="dr-yes" type="button" style="flex:1;padding:10px;border-radius:10px;border:0;background:#b42318;color:#fff;font-weight:600">' + T('Remove', 'Tanggalin') + '</button></div></div>';
+    document.body.appendChild(d);
+    d.querySelector('#dr-no').addEventListener('click', () => d.remove());
+    d.querySelector('#dr-yes').addEventListener('click', () => {
+      const why = d.querySelector('#dr-why').value, em = normEmail(st.email); let pw = '';
+      if (byAdmin && em) { pw = prompt(T('Admin password (to delete the login too). Leave empty to only block.', 'Admin password (para ma-delete din ang login). Iwanang blangko para i-block lang.')) || ''; }
+      if (em) { blockedList().push({ email: em, name: st.name, lrn: st.studentId || '', reason: why, by: (DB.auth && DB.auth.name) || role(), at: new Date().toISOString() }); }
+      removeStudentAccount(id);
+      if (!saveDB()) { d.remove(); return; }
+      d.remove(); if (em) callRemove(em, pw);
+      toast(st.name + T(' was removed and logged out.', ' ay tinanggal at na-log out.'), 'success');
+      try { renderRoster(); } catch (e) {} try { if (typeof renderAdminView === 'function') renderAdminView(); } catch (e) {}
+    });
+  };
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-delete-student]');
+    if (b) { if (role() !== 'teacher' && role() !== 'admin') return; ev.preventDefault(); ev.stopImmediatePropagation(); window.sjDropStudent(b.dataset.deleteStudent, role() === 'admin'); return; }
+    const a = ev.target.closest('[data-adm-del-student]');
+    if (a && role() === 'admin') { ev.preventDefault(); ev.stopImmediatePropagation(); window.sjDropStudent(a.dataset.admDelStudent, true); }
+  }, true);
+
+  /* ---------- 5) Teachers can upload the student list too ---------- */
+  function moveUploadCard(v) {
+    const card = document.getElementById('stu-card'); if (!card) return;
+    if (v === 'roster' && role() === 'teacher') { const sec = document.querySelector('section[data-view="roster"]'); if (sec && card.parentElement !== sec) { card.classList.add('mt-4'); sec.appendChild(card); } }
+    else if (v === 'admin') { const home = document.getElementById('stu-card-home'); if (home && card.parentElement !== home.parentElement) home.parentElement.insertBefore(card, home.nextSibling); }
+  }
+  const _gv = goToView; window.goToView = goToView = function (v) { _gv.apply(this, arguments); try { moveUploadCard(v); } catch (e) {} };
+
+  /* ---------- 6) Security tab (inside Help) ---------- */
+  window.sjSecHtml = function () {
+    const r = role(), a = acct();
+    let h = '<p class="pc-lead">' + T('Keep your account safe.', 'Panatilihing ligtas ang account mo.') + '</p>';
+    if (a) {
+      h += '<div class="pc-card"><h4 class="pc-h">' + T('Gmail for security alerts', 'Gmail para sa security alert') + '</h4><p class="pc-note">' + T('We email this address every time someone signs in to your account, with the phone, place and time.', 'Magpapadala kami ng email dito tuwing may mag-sign in sa account mo, kasama ang phone, lugar at oras.') + '</p>' +
+        '<input id="sj-ae" type="email" value="' + esc(a.alertEmail || '') + '" placeholder="yourname@gmail.com" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #d9c3c7;border-radius:10px;margin:6px 0;background:#fff;color:#2a1216"><button type="button" class="pc-btn" id="sj-ae-save">' + T('Save alert email', 'I-save ang alert email') + '</button></div>';
+      h += '<div class="pc-card"><h4 class="pc-h">' + T('Recent sign-ins', 'Mga huling sign-in') + '</h4>' + ((a.logins || []).length ? a.logins.map(l => '<p class="pc-note"><b>' + esc(new Date(l.t).toLocaleString(fil() ? 'fil-PH' : 'en-PH', { dateStyle: 'medium', timeStyle: 'short' })) + '</b><br>' + esc(l.device || '') + ' · ' + esc(l.place || '') + '</p>').join('') : '<p class="pc-note">' + T('Nothing yet.', 'Wala pa.') + '</p>') +
+        '<button type="button" class="pc-btn" id="sj-others">' + T('Log out all other devices', 'I-log out ang lahat ng ibang device') + '</button></div>';
+    }
+    if (r === 'teacher' || r === 'admin') {
+      const bl = blockedList();
+      h += '<div class="pc-card"><h4 class="pc-h">' + T('Removed students', 'Mga tinanggal na estudyante') + '</h4><p class="pc-note">' + T('They cannot sign up again unless you allow them.', 'Hindi na sila makaka-sign up ulit maliban kung payagan mo.') + '</p>' +
+        (bl.length ? bl.map((x, i) => '<p class="pc-note"><b>' + esc(x.name) + '</b> · ' + esc(x.reason || '') + '<br>' + esc(x.email) + ' <button type="button" class="pc-btn" data-sj-allow="' + i + '" style="margin-top:4px">' + T('Allow again', 'Payagan ulit') + '</button></p>').join('') : '<p class="pc-note">' + T('None.', 'Wala.') + '</p>') + '</div>';
+    }
+    if (r === 'admin') h += '<div class="pc-card"><h4 class="pc-h">' + T('Email code at login', 'Email code sa login') + '</h4><p class="pc-note">' + T('Needs the email code setup in Supabase first (see the setup note).', 'Kailangan munang i-setup ang email code sa Supabase (tingnan ang setup note).') + '</p><label style="font-size:13px"><input type="checkbox" id="sj-otp"' + (DB.settings.requireOtp === false ? '' : ' checked') + '> ' + T('Ask for an email code on every email + password login', 'Humingi ng email code sa bawat email + password login') + '</label></div>';
+    return h;
+  };
+  window.sjSecWire = function () {
+    const q = s => document.querySelector('#pc-body ' + s);
+    const sv = q('#sj-ae-save'); if (sv) sv.addEventListener('click', () => { const v = normEmail(q('#sj-ae').value), a = acct(); if (v && !validEmail(v)) { toast(T('That email does not look right.', 'Mukhang mali ang email.'), 'warning'); return; } if (a) { a.alertEmail = v; saveDB(); toast(T('Saved.', 'Na-save.'), 'success'); } });
+    const ot = q('#sj-others'); if (ot) ot.addEventListener('click', async () => { try { await sb.auth.signOut({ scope: 'others' }); toast(T('Other devices were logged out.', 'Na-log out ang ibang device.'), 'success'); } catch (e) { toast(T('Could not do that now.', 'Hindi magawa ngayon.'), 'error'); } });
+    document.querySelectorAll('#pc-body [data-sj-allow]').forEach(b => b.addEventListener('click', () => { blockedList().splice(+b.dataset.sjAllow, 1); saveDB(); toast(T('They can sign up again.', 'Pwede na silang mag-sign up ulit.'), 'success'); const p = document.querySelector('#pc-body'); if (p) { p.innerHTML = window.sjSecHtml(); window.sjSecWire(); } }));
+    const op = q('#sj-otp'); if (op) op.addEventListener('change', () => { DB.settings.requireOtp = op.checked; saveDB(); toast(op.checked ? T('Email code is ON.', 'Naka-ON ang email code.') : T('Email code is OFF.', 'Naka-OFF ang email code.'), 'success'); });
+  };
+})();
 </script>
 </body>
 </html>
