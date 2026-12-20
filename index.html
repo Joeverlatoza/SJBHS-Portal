@@ -12819,5 +12819,25 @@ document.addEventListener('DOMContentLoaded', init);
   };
 })();
 </script>
+<script>
+/* Delete LMS files from private storage when their post (or subject) is deleted */
+(function () {
+  const pend = [], BUCKET = 'lms-files';
+  const collect = ids => DB.posts.forEach(p => { if (ids(p) && p.files) p.files.forEach(f => pend.push(f.path)); });
+  const dp = lcDelPost, ds = lcDelSubject;
+  window.lcDelPost = lcDelPost = function (id) { collect(p => p.id === id); dp(id); };
+  window.lcDelSubject = lcDelSubject = function (id) { collect(p => p.subjectId === id); ds(id); };
+  const sv = saveDB;
+  window.saveDB = saveDB = function () {
+    const r = sv.apply(this, arguments);
+    if (r && pend.length) {
+      const used = new Set(); DB.posts.forEach(p => (p.files || []).forEach(f => used.add(f.path)));
+      const del = pend.splice(0).filter(x => !used.has(x));
+      if (del.length) sb.storage.from(BUCKET).remove(del).catch(() => {});
+    }
+    return r;
+  };
+})();
+</script>
 </body>
 </html>
