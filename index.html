@@ -12578,5 +12578,246 @@ document.addEventListener('DOMContentLoaded', init);
   };
 })();
 </script>
+<script>
+/* ===== Panelist round 2: locked names/photos, ID templates, click limits, private LMS files ===== */
+(function () {
+  const $ = id => document.getElementById(id), q = s => document.querySelector(s);
+  const T = (en, fil) => (typeof APP_LANG !== 'undefined' && APP_LANG === 'fil') ? fil : en;
+  const R = () => (DB.auth && DB.auth.role) || '';
+  const staff = () => R() === 'teacher' || R() === 'admin';
+  const E = s => escapeHtml(String(s == null ? '' : s));
+  const inp = 'block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:px-3 file:py-2';
+  const cardCls = 'border border-slate-200 dark:border-slate-800 rounded-lg p-3 mt-4';
+
+  /* ---- 1. Locked name / LRN / class / photo for students ---- */
+  const origApply = stuApply;
+  window.stuApply = stuApply = function () {
+    const pd = stu.pending, lrns = [];
+    if (pd) pd.sections.forEach(s => { if (s.classId) s.rows.forEach(r => lrns.push([r.lrn, r.name])); });
+    origApply();
+    lrns.forEach(([l, n]) => { const st = DB.students.find(x => x.studentId === l); if (st) { st.locked = true; if (n) st.name = n; } });
+    if (lrns.length) saveDB();
+  };
+  const origSid = renderStudentIdView;
+  window.renderStudentIdView = renderStudentIdView = function () {
+    origSid();
+    const st = DB.auth ? DB.students.find(s => s.id === DB.auth.userId) : null;
+    const lock = !!(st && st.locked) && R() === 'student';
+    ['sid-name', 'sid-studentid', 'sid-class'].forEach(id => { const el = $(id); if (el) el.disabled = lock; });
+    const ph = $('sid-photo'); if (ph) {
+      const w = ph.closest('div'); if (w) w.classList.toggle('hidden', R() === 'student');
+      let n = $('sj-lock-note'); if (!n) { n = document.createElement('p'); n.id = 'sj-lock-note'; n.className = 'text-xs text-amber-700 dark:text-amber-400'; $('student-id-form').prepend(n); }
+      n.textContent = R() === 'student' ? (lock ? T('Your name, LRN and class were set by your teacher or the admin. Your photo is uploaded by your teacher. Ask them if something is wrong.', 'Ang pangalan, LRN at klase mo ay inilagay ng teacher o admin. Ang photo mo ay ina-upload ng teacher. Magtanong sa kanila kung may mali.') : T('Your photo is uploaded by your teacher.', 'Ang photo mo ay ina-upload ng teacher.')) : '';
+    }
+  };
+  $('student-id-form').addEventListener('submit', () => {
+    if (R() !== 'student') return;
+    const st = DB.students.find(s => s.id === DB.auth.userId), ph = $('sid-photo'); if (ph) ph.value = '';
+    if (st && st.locked) { $('sid-name').disabled = $('sid-studentid').disabled = $('sid-class').disabled = false; $('sid-name').value = st.name; $('sid-studentid').value = st.studentId; $('sid-class').value = st.classId || ''; }
+  }, true);
+
+  /* ---- 2. Photo upload by teacher / admin ---- */
+  const canEditStu = st => R() === 'admin' || (R() === 'teacher' && rosterClasses().some(c => c.id === st.classId));
+  const setPhoto = (st, file) => new Promise(res => imageFileToDataUrl(file, 240, url => { if (url) { st.photo = url; res(true); } else res(false); }));
+  const origTbl = renderStudentTable;
+  window.renderStudentTable = renderStudentTable = function () {
+    origTbl();
+    const body = $('student-table-body'); if (!body || !staff()) return;
+    body.querySelectorAll('[data-edit-student]').forEach(b => {
+      const cam = document.createElement('button'); cam.type = 'button'; cam.title = T('Upload photo', 'Mag-upload ng photo');
+      cam.className = 'p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800'; cam.innerHTML = '<i data-lucide="camera" class="w-3.5 h-3.5"></i>';
+      const id = b.dataset.editStudent;
+      cam.addEventListener('click', () => {
+        const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+        f.onchange = async () => { const st = DB.students.find(s => s.id === id); if (!st || !f.files[0] || !canEditStu(st)) return; if (await setPhoto(st, f.files[0])) { saveDB(); toast(T('Photo saved.', 'Na-save ang photo.'), 'success'); } else toast(T('That image could not be read.', 'Hindi mabasa ang image.'), 'error'); };
+        f.click();
+      });
+      b.parentNode.insertBefore(cam, b);
+    });
+    refreshIcons();
+  };
+  const bulk = document.createElement('div'); bulk.className = cardCls;
+  bulk.innerHTML = '<h3 class="text-sm font-semibold">' + T('Upload student photos', 'Mag-upload ng photo ng mga estudyante') + '</h3><p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-2">' + T('Pick many pictures at once. Name each file with the 12-digit LRN (example 123456789012.jpg). Students cannot change these photos.', 'Pumili ng maraming picture. Ang pangalan ng file ay ang 12-digit na LRN (hal. 123456789012.jpg). Hindi ito mababago ng estudyante.') + '</p><input id="sj-photos" type="file" accept="image/*" multiple class="' + inp + '"><p id="sj-photos-msg" class="text-xs mt-2"></p>';
+  $('stu-card').appendChild(bulk);
+  $('sj-photos').addEventListener('change', async e => {
+    let ok = 0, skip = [];
+    for (const f of Array.from(e.target.files)) {
+      const lrn = String(f.name.replace(/\.[^.]+$/, '')).replace(/\D/g, ''), st = DB.students.find(s => s.studentId === lrn);
+      if (!st || !canEditStu(st)) { skip.push(f.name); continue; }
+      if (await setPhoto(st, f)) ok++; else skip.push(f.name);
+    }
+    if (ok) saveDB(); e.target.value = '';
+    $('sj-photos-msg').textContent = ok + T(' photo(s) saved.', ' photo na-save.') + (skip.length ? ' ' + T('Skipped (no matching LRN in your classes): ', 'Hindi nagamit (walang tugmang LRN sa klase mo): ') + skip.slice(0, 8).join(', ') + (skip.length > 8 ? '…' : '') : '');
+    try { renderStudentTable(); } catch (x) {}
+  });
+
+  /* ---- 3. ID card templates ---- */
+  const tpls = () => (DB.settings.idTemplates = DB.settings.idTemplates || { school: null, classes: {} });
+  const DEF = { photo: { x: 8, y: 30, w: 28 }, name: { x: 40, y: 34, w: 55 }, cls: { x: 40, y: 46, w: 55 }, lrn: { x: 40, y: 58, w: 55 }, qr: { x: 68, y: 70, w: 24 } };
+  const findTpl = cid => { const t = tpls(); return (cid && t.classes && t.classes[cid]) || t.school || null; };
+  async function fileToTemplate(file) {
+    if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+      const lib = await stuPdfLib(), buf = await file.arrayBuffer(), pdf = await lib.getDocument({ data: buf }).promise, pg = await pdf.getPage(1);
+      const v0 = pg.getViewport({ scale: 1 }), sc = Math.min(2, 900 / v0.width), v = pg.getViewport({ scale: sc });
+      const c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+      return { img: c.toDataURL('image/jpeg', 0.85), ratio: c.height / c.width };
+    }
+    const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
+    const im = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = url; });
+    const sc = Math.min(1, 900 / im.width), c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    return { img: c.toDataURL('image/jpeg', 0.85), ratio: c.height / c.width };
+  }
+  const tb = document.createElement('div'); tb.className = cardCls;
+  const scopeOpts = () => (R() === 'admin' ? '<option value="school">' + T('Whole school', 'Buong paaralan') + '</option>' : '') + rosterClasses().map(c => '<option value="' + c.id + '">' + E(c.name + (c.section ? ' - ' + c.section : '')) + '</option>').join('');
+  tb.innerHTML = '<h3 class="text-sm font-semibold">' + T('Student ID card template', 'Template ng Student ID') + '</h3><p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-2">' + T('Upload your design as an image (PNG/JPG, for example exported from Canva) or a PDF. Then drag the photo, name, class, LRN and QR into place.', 'I-upload ang design mo bilang image (PNG/JPG, hal. galing Canva) o PDF. Pagkatapos i-drag ang photo, pangalan, klase, LRN at QR sa tamang lugar.') + '</p><select id="sj-t-scope" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2 mb-2"></select><input id="sj-t-file" type="file" accept="image/*,.pdf" class="' + inp + '"><div id="sj-t-ed" class="mt-3"></div>';
+  $('stu-card').appendChild(tb);
+  let cur = null, curKey = '';
+  const key = () => $('sj-t-scope').value;
+  function loadScope() { const k = key(); curKey = k; const t = k === 'school' ? tpls().school : (tpls().classes || {})[k]; cur = t ? JSON.parse(JSON.stringify(t)) : null; drawEd(); }
+  function refreshScope() { const s = $('sj-t-scope'); if (!s.dataset.r || s.dataset.u !== R()) { s.innerHTML = scopeOpts(); s.dataset.r = 1; s.dataset.u = R(); loadScope(); } }
+  $('sj-t-scope').addEventListener('change', loadScope);
+  new MutationObserver(refreshScope).observe($('stu-card').parentNode, { childList: true, subtree: false });
+  document.addEventListener('click', () => setTimeout(refreshScope, 0), true);
+  $('sj-t-file').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const t = await fileToTemplate(f); cur = { img: t.img, ratio: t.ratio, items: JSON.parse(JSON.stringify(DEF)) }; drawEd(); toast(T('Template loaded. Place the items, then Save.', 'Na-load ang template. Ayusin ang mga item, tapos Save.'), 'info'); }
+    catch (x) { toast(T('That file could not be read as a template.', 'Hindi mabasa ang file bilang template.'), 'error'); }
+    e.target.value = '';
+  });
+  const LBL = { photo: 'Photo', name: 'Juan Dela Cruz', cls: 'Grade 12 - Mozart', lrn: '123456789012', qr: 'QR' };
+  function drawEd() {
+    const ed = $('sj-t-ed'); if (!cur) { ed.innerHTML = '<p class="text-xs text-slate-500">' + T('No template for this choice yet. The default ID design is used.', 'Wala pang template dito. Default design ang gagamitin.') + '</p>'; return; }
+    ed.innerHTML = '<div id="sj-t-box" style="position:relative;width:100%;max-width:300px;aspect-ratio:1/' + cur.ratio + ';background:url(' + cur.img + ') center/100% 100% no-repeat;touch-action:none;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden"></div>' +
+      '<div class="flex gap-2 mt-3"><button type="button" id="sj-t-save" class="rounded-lg bg-indigo-600 text-white text-xs px-3 py-2">' + T('Save template', 'I-save ang template') + '</button><button type="button" id="sj-t-del" class="rounded-lg border border-slate-300 dark:border-slate-700 text-xs px-3 py-2">' + T('Remove template', 'Alisin ang template') + '</button></div>';
+    const box = $('sj-t-box');
+    Object.keys(cur.items).forEach(k => {
+      const it = cur.items[k], d = document.createElement('div');
+      d.style.cssText = 'position:absolute;left:' + it.x + '%;top:' + it.y + '%;width:' + it.w + '%;font-size:10px;background:rgba(79,70,229,.35);border:1px dashed #4f46e5;color:#111;cursor:move;text-align:center;overflow:hidden;' + (k === 'photo' || k === 'qr' ? 'aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;' : '');
+      d.textContent = LBL[k];
+      d.addEventListener('pointerdown', ev => {
+        ev.preventDefault(); d.setPointerCapture(ev.pointerId);
+        const r = box.getBoundingClientRect(), ox = ev.clientX, oy = ev.clientY, sx = it.x, sy = it.y;
+        const mv = e2 => { it.x = Math.max(0, Math.min(100 - it.w, sx + (e2.clientX - ox) / r.width * 100)); it.y = Math.max(0, Math.min(96, sy + (e2.clientY - oy) / r.height * 100)); d.style.left = it.x + '%'; d.style.top = it.y + '%'; };
+        const up = () => { d.removeEventListener('pointermove', mv); d.removeEventListener('pointerup', up); }; d.addEventListener('pointermove', mv); d.addEventListener('pointerup', up);
+      });
+      const sz = document.createElement('input'); sz.type = 'range'; sz.min = 10; sz.max = 80; sz.value = it.w; sz.style.cssText = 'position:absolute;right:0;bottom:0;width:60%;height:10px;opacity:.7'; sz.addEventListener('pointerdown', e3 => e3.stopPropagation());
+      sz.addEventListener('input', () => { it.w = +sz.value; d.style.width = it.w + '%'; }); d.appendChild(sz); box.appendChild(d);
+    });
+    $('sj-t-save').onclick = () => { const t = tpls(); if (curKey === 'school') t.school = cur; else (t.classes = t.classes || {})[curKey] = cur; if (saveDB()) toast(T('ID template saved.', 'Na-save ang ID template.'), 'success'); };
+    $('sj-t-del').onclick = () => { const t = tpls(); if (curKey === 'school') t.school = null; else delete (t.classes || {})[curKey]; saveDB(); cur = null; drawEd(); toast(T('Template removed.', 'Inalis ang template.'), 'info'); };
+  }
+  const origBadge = renderBadge;
+  window.renderBadge = renderBadge = function (st) {
+    const card = $('print-card'); if (card.dataset.orig) { card.innerHTML = card.dataset.orig; card.style.cssText = ''; card.classList.add('id-card-bg'); delete card.dataset.tpl; } else card.dataset.orig = card.innerHTML;
+    origBadge(st);
+    const t = findTpl(st.classId); if (!t || !t.img) return;
+    const cls = DB.classes.find(c => c.id === st.classId), it = t.items || DEF;
+    const abs = (k, inner, extra) => '<div style="position:absolute;left:' + it[k].x + '%;top:' + it[k].y + '%;width:' + it[k].w + '%;' + (extra || '') + '">' + inner + '</div>';
+    const txt = 'font-weight:600;color:#111;font-size:clamp(9px,3.2vw,14px);line-height:1.15;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;';
+    card.classList.remove('id-card-bg'); card.dataset.tpl = 1;
+    card.style.cssText = 'position:relative;padding:0;width:100%;max-width:20rem;aspect-ratio:1/' + t.ratio + ';background:url(' + t.img + ') center/100% 100% no-repeat;border-radius:12px;overflow:hidden;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact';
+    card.innerHTML = abs('photo', '<img id="card-photo" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px" src="' + E(st.photo || initialsAvatar(st.name)) + '">') +
+      abs('name', '<span id="card-name">' + E(st.name) + '</span>', txt) + abs('cls', '<span id="card-class">' + E((cls ? cls.name : '') + (st.section ? ' - ' + st.section : '')) + '</span>', txt) +
+      abs('lrn', '<span id="card-id">' + E(st.studentId) + '</span>', txt) + abs('qr', '<div id="card-qr" class="bg-white" style="padding:3%;"></div>');
+    try { renderStudentQR('card-qr', st); const c = $('card-qr'); c.querySelectorAll('img,canvas').forEach(x => { x.style.cssText = 'width:100%;height:auto;display:block'; }); } catch (e) {}
+  };
+
+  /* ---- 4. Click limits on sign up / login ---- */
+  const hist = [], BTN = 'button[type=submit]'; let until = 0, tmr = null;
+  const secs = () => Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  function cool(s, why) {
+    until = Math.max(until, Date.now() + s * 1000);
+    const upd = () => { const n = secs(); document.querySelectorAll('#login-form ' + BTN + ',#signup-form ' + BTN + ',#reset-form ' + BTN).forEach(b => { if (n > 0) { if (!b.dataset.t) b.dataset.t = b.textContent; b.disabled = true; b.textContent = T('Wait ', 'Hintay ') + n + 's'; } else { b.disabled = false; if (b.dataset.t) { b.textContent = b.dataset.t; delete b.dataset.t; } } }); if (n <= 0) { clearInterval(tmr); tmr = null; } };
+    if (!tmr) tmr = setInterval(upd, 500); upd();
+    if (why) toast(why, 'warning');
+  }
+  ['login-form', 'signup-form', 'reset-form'].forEach(id => { const f = $(id); if (!f) return; f.addEventListener('submit', e => {
+    const n = secs(), now = Date.now();
+    if (n > 0) { e.preventDefault(); e.stopImmediatePropagation(); toast(T('Please wait ' + n + ' seconds before trying again.', 'Maghintay ng ' + n + ' segundo bago ulitin.'), 'warning'); return; }
+    while (hist.length && now - hist[0] > 60000) hist.shift();
+    if (hist.length && now - hist[hist.length - 1] < 2500) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    hist.push(now);
+    if (hist.length >= 6) { e.preventDefault(); e.stopImmediatePropagation(); hist.length = 0; cool(45, T('Too many tries. Please wait 45 seconds.', 'Sobra ang pagtatangka. Maghintay ng 45 segundo.')); }
+  }, true); });
+  try {
+    ['signInWithPassword', 'signUp', 'signInWithOtp', 'resetPasswordForEmail', 'verifyOtp'].forEach(m => {
+      const f = sb.auth[m]; if (!f) return;
+      sb.auth[m] = async function () {
+        const r = await f.apply(sb.auth, arguments);
+        const er = r && r.error; if (er && (er.status === 429 || /rate limit|too many|over_.*_rate|not available/i.test((er.code || '') + ' ' + (er.message || '')))) cool(60, T('The server is busy or you tried too many times. Wait 1 minute, then try once.', 'Busy ang server o sobra ang tries. Maghintay ng 1 minuto, tapos isang try lang.'));
+        return r;
+      };
+    });
+  } catch (e) {}
+
+  /* ---- 5. Private LMS files ---- */
+  const BUCKET = 'lms-files', MAXMB = 25, OK = /\.(pdf|docx?|pptx?|xlsx?|csv|txt|png|jpe?g)$/i;
+  const origPub = lcTPublish;
+  window.lcTPublish = lcTPublish = function () {
+    const h = origPub(), add = '<div class="mt-3"><label class="text-xs font-medium block mb-1">' + T('Attach files (private; PDF, Word, PowerPoint, Excel, CSV, images; up to 25 MB each)', 'Mag-attach ng files (private; PDF, Word, PowerPoint, Excel, CSV, images; hanggang 25 MB bawat isa)') + '</label><input id="lc-pfiles" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg" class="' + inp + '"><p class="text-[11px] text-slate-500 mt-1">' + T('Only your students in the chosen class and you can open these files.', 'Ikaw at ang mga estudyante lang sa napiling klase ang makakabukas.') + '</p></div>';
+    return h.replace('<div id="lc-quizW"', add + '<div id="lc-quizW"');
+  };
+  const origLcPublish = lcPublish;
+  window.lcPublish = lcPublish = async function () {
+    const fi = $('lc-pfiles'), files = fi ? Array.from(fi.files) : [];
+    if (!files.length) return origLcPublish();
+    if (!lcNeedOnline()) return;
+    if (!lcV('lc-ptitle').trim()) { toast('Enter a title.', 'warning'); return; }
+    for (const f of files) { if (!OK.test(f.name)) { toast(T('File type not allowed: ', 'Hindi pinapayagan ang file: ') + f.name, 'warning'); return; } if (f.size > MAXMB * 1048576) { toast(f.name + T(' is bigger than 25 MB.', ' ay lampas 25 MB.'), 'warning'); return; } }
+    const folder = (lcV('lc-ptarget') || 'all') + '/' + uid('f'), out = [];
+    toast(T('Uploading files…', 'Ina-upload ang files…'), 'info');
+    for (const f of files) {
+      const path = folder + '/' + f.name.replace(/[^A-Za-z0-9._-]/g, '_'), r = await sb.storage.from(BUCKET).upload(path, f, { upsert: false, contentType: f.type || undefined });
+      if (r.error) { toast(T('Upload failed: ', 'Hindi na-upload: ') + r.error.message + T(' (Did you run lms_files_setup.sql?)', ' (Na-run mo ba ang lms_files_setup.sql?)'), 'error'); if (out.length) await sb.storage.from(BUCKET).remove(out.map(o => o.path)); return; }
+      out.push({ name: f.name, path, size: f.size });
+    }
+    const n = DB.posts.length; origLcPublish();
+    if (DB.posts.length > n) { DB.posts[DB.posts.length - 1].files = out; saveDB(); renderClassroom(true); }
+    else await sb.storage.from(BUCKET).remove(out.map(o => o.path));
+  };
+  const origOpen = lcOpen;
+  window.lcOpen = lcOpen = function (id) {
+    origOpen(id);
+    const p = DB.posts.find(x => x.id === id), body = $('material-body'); if (!p || !p.files || !p.files.length || !body) return;
+    const box = document.createElement('div'); box.className = 'mt-4 space-y-2';
+    box.innerHTML = '<p class="text-xs font-semibold">' + T('Files (private link, expires in 5 minutes)', 'Mga file (private link, mag-e-expire sa 5 minuto)') + '</p>' + p.files.map((f, i) => '<button type="button" data-sjf="' + i + '" class="flex w-full items-center justify-between gap-2 text-left text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2"><span class="truncate">' + E(f.name) + '</span><span class="text-xs text-slate-500 shrink-0">' + (f.size ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : '') + '</span></button>').join('');
+    box.querySelectorAll('[data-sjf]').forEach(b => b.addEventListener('click', async () => {
+      const f = p.files[+b.dataset.sjf], r = await sb.storage.from(BUCKET).createSignedUrl(f.path, 300, { download: f.name });
+      if (r.error || !r.data) { toast(T('You do not have access to this file, or you are offline.', 'Wala kang access sa file na ito, o offline ka.'), 'error'); return; }
+      const a = document.createElement('a'); a.href = r.data.signedUrl; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    }));
+    body.appendChild(box);
+  };
+
+  /* ---- 6. Grade import (Excel / CSV) ---- */
+  const origGr = lcTGrades;
+  window.lcTGrades = lcTGrades = function () {
+    return origGr() + '<div class="' + cardCls + ' max-w-xl"><h3 class="text-sm font-semibold">' + T('Import grades from Excel or CSV', 'Mag-import ng grades mula Excel o CSV') + '</h3><p class="text-xs text-slate-500 mt-1 mb-2">' + T('Columns: LRN (or Name), then Term 1, Term 2, Term 3. It fills the subject and class chosen above. You can still edit each row after.', 'Columns: LRN (o Pangalan), tapos Term 1, Term 2, Term 3. Mapupunan ang subject at klase na napili sa taas. Maaari mo pa ring i-edit.') + '</p><input id="sj-gfile" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt" class="' + inp + '" onchange="sjImportGrades(this)"></div>';
+  };
+  window.sjImportGrades = async function (inp0) {
+    const f = inp0.files[0]; if (!f) return; inp0.value = '';
+    try {
+      let rows;
+      if (/\.(xlsx|xlsm)$/i.test(f.name)) { const sh = await readXlsxBook(await f.arrayBuffer(), { keepGaps: true }); rows = (sh[0] && sh[0].rows) || []; }
+      else { const t = (await f.text()).replace(/^\uFEFF/, ''), ls = t.split(/\r?\n/).filter(l => l.trim()), d = [',', '\t', ';'].sort((a, b) => ls[0].split(b).length - ls[0].split(a).length)[0]; rows = ls.map(l => splitCsvLine(l, d)); }
+      const hi = rows.findIndex(r => r.some(c => /lrn|name|term|quarter|1st|grade/i.test(String(c || '')))); if (hi < 0) throw 0;
+      const H = rows[hi].map(c => String(c || '').toLowerCase()), col = re => H.findIndex(h => re.test(h));
+      const cL = col(/lrn/), cN = col(/name|pangalan/), c1 = col(/(term|quarter|q|t)\s*1|1st|first/), c2 = col(/(term|quarter|q|t)\s*2|2nd|second/), c3 = col(/(term|quarter|q|t)\s*3|3rd|third/);
+      if ((cL < 0 && cN < 0) || (c1 < 0 && c2 < 0 && c3 < 0)) throw 0;
+      const mine = DB.students.filter(s => s.classId === lcLedgerClass), norm = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+      let ok = 0, bad = 0;
+      rows.slice(hi + 1).forEach(r => {
+        const lrn = cL >= 0 ? stuLrn(r[cL]) : '', nm = cN >= 0 ? norm(r[cN]) : '';
+        const st = mine.find(s => (lrn && s.studentId === lrn) || (!lrn && nm && norm(s.name) === nm)); if (!st) { if (lrn || nm) bad++; return; }
+        const g = lcGrade(lcLedgerSub, st.id) || (DB.grades.push({ id: uid('grd'), subjectId: lcLedgerSub, studentId: st.id, t1: null, t2: null, t3: null }), DB.grades[DB.grades.length - 1]);
+        [[c1, 't1'], [c2, 't2'], [c3, 't3']].forEach(([c, k]) => { if (c < 0) return; const v = String(r[c] == null ? '' : r[c]).trim(); if (v === '') return; const n = Number(v); if (!isNaN(n) && n >= 0 && n <= 100) g[k] = n; });
+        ok++;
+      });
+      saveDB(); renderClassroom(true); toast(ok + T(' students updated.', ' estudyante na-update.') + (bad ? ' ' + bad + T(' rows did not match anyone in this class.', ' row ang walang tugma sa klase.') : ''), ok ? 'success' : 'warning');
+    } catch (e) { toast(T('Could not read that file. Use columns: LRN or Name, Term 1, Term 2, Term 3.', 'Hindi mabasa ang file. Gamitin ang columns: LRN o Name, Term 1, Term 2, Term 3.'), 'error'); }
+  };
+})();
+</script>
 </body>
 </html>
