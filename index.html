@@ -491,6 +491,23 @@ html.dark .vp-lang { background: #2d1a1f; } html.dark .vp-lang button { color: #
 .vh-bar { margin: 0 0 14px; background: #7a1d2c !important; color: #fff !important; border-color: #e8c963 !important; }
 .vh-bar b { color: #fff; }
 .tv-ctl button.on { background: #7a1d2c; color: #fff; }
+/* video player: roomy on laptops, fullscreen button */
+.vp-fs { position: absolute; top: 12px; right: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 7px 12px; background: rgba(36,9,16,.78); color: #fff; font: 600 12px/1 inherit; cursor: pointer; }
+.vp-fs span { display: inline; }
+.vp:fullscreen { display: grid; place-items: center; background: #000; border-radius: 0; padding: 0; width: 100vw; height: 100vh; }
+.vp:fullscreen video, .vp:-webkit-full-screen video { max-height: 100vh; max-width: 100vw; height: 100vh; width: auto; border-radius: 0; }
+.vp:-webkit-full-screen { display: grid; place-items: center; background: #000; width: 100vw; height: 100vh; }
+@media (min-width: 900px) {
+  #modal-pc:has(.tvw) { align-items: center; }
+  #modal-pc:has(.tvw) .pc-box { max-width: 1040px; width: 94vw; max-height: 92vh; border-radius: 22px; }
+  .tvw { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 4px 28px; align-items: start; }
+  .tvw > .tv-back, .tvw > h3 { grid-column: 1 / -1; }
+  .tvw .vp-col { position: sticky; top: 0; }
+  .tvw .vp video { max-height: 64vh; }
+  .tvw .vp-steps { margin-top: 0; }
+  .tvw .vp-steps button { font-size: 14.5px; padding: 11px 13px; }
+}
+@media (min-width: 1400px) { #modal-pc:has(.tvw) .pc-box { max-width: 1180px; } .tvw { grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); } }
 .howto-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin: 12px 0; padding: 11px 14px; border-radius: 14px; border: 1px solid rgba(232,201,99,.7); background: rgba(232,201,99,.14); color: #f6e29a; cursor: pointer; font-size: 13.5px; }
 .howto-btn span { width: 26px; height: 26px; border-radius: 50%; background: #e8c963; color: #3a0f16; display: grid; place-items: center; font-size: 11px; flex: none; }
 .howto-btn b { font-weight: 650; text-align: left; }
@@ -12119,31 +12136,32 @@ function init() {
     list = list.slice().sort((a, b) => (b.roles.includes(r) ? 1 : 0) - (a.roles.includes(r) ? 1 : 0));
     return '<p class="pc-lead">' + tr('Short real videos of the portal, in English or Filipino. Tap one to watch.', 'Maiikling totoong video ng portal, sa English o Filipino. Pindutin para panoorin.') + '</p><div class="tv-list">' + list.map(v => { const D = v.d[lg]; return '<button type="button" class="tv-card" data-vid="' + v.id + '"><span class="vp-th"><img alt="" src="' + D.poster + '"><i>' + svg('play', 14) + '</i></span><span class="tv-meta">' + tile(v.ico, 1) + '<b>' + esc(v.t[lg === 'fil' ? 1 : 0]) + '</b><small>' + vfmt(D.dur) + ' · ' + D.cues.length + ' ' + tr('steps', 'hakbang') + (dn[v.id] ? ' · <em class="vp-ok">' + tr('Watched', 'Napanood na') + '</em>' : '') + '</small></span></button>'; }).join('') + '</div><p class="vp-off" id="vp-stat"></p>';
   }
-  function vidStat() { const el = $('#vp-stat'); if (!el) return; const lg = vl(); const ok = () => { const e = $('#vp-stat'); if (e) e.textContent = tr('Videos are saved on this phone. They work without internet.', 'Naka-save na sa phone na ito ang mga video. Gumagana kahit walang internet.'); }; const no = () => { const e = $('#vp-stat'); if (e) { e.style.color = '#8a6d1d'; e.textContent = tr('Saving videos for offline… keep the portal open while online.', 'Sine-save ang mga video para sa offline… iwanang bukas ang portal habang may internet.'); } }; try { if (vblob[Object.keys(vblob)[0]] || (window.PC_PACK && PC_PACK['vid-' + lg])) return ok(); if (window.caches) caches.match('vid-' + lg + '-pack.js', { ignoreSearch: true }).then(r => r ? ok() : no()).catch(no); else no(); } catch (e) { no(); } }
+  function vidStat() { const el = $('#vp-stat'); if (!el) return; const lg = vl(); const ok = () => { const e = $('#vp-stat'); if (e) e.textContent = tr('Videos are saved on this phone. They work without internet.', 'Naka-save na sa phone na ito ang mga video. Gumagana kahit walang internet.'); }; const no = () => { const e = $('#vp-stat'); if (e) { e.style.color = '#8a6d1d'; e.textContent = tr('Saving videos for offline… keep the portal open while online.', 'Sine-save ang mga video para sa offline… iwanang bukas ang portal habang may internet.'); } }; try { if (Object.keys(vblob).some(k => k.endsWith('|' + lg))) return ok(); if (window.caches) caches.open('sj-vid-v4').then(c => c.keys()).then(ks => ks.some(r => r.url.indexOf('-' + lg + '.mp4') > -1) ? ok() : no()).catch(no); else no(); } catch (e) { no(); } }
   function wireVidList(pre) { vidStat(); $('#pc-body').onclick = e => { const b = e.target.closest('[data-vid]'); if (b) vidPlay(b.dataset.vid, pre); }; }
   const vblob = {};
+  const VDIR = '', vdUrl = (id, lg) => VDIR + 'vd-' + id + '-' + lg + '.mp4?v=4';
   function vidSrc(id, lg) {
     const k = id + '|' + lg; if (vblob[k]) return Promise.resolve([vblob[k], 1]);
-    return loadPack('vid-' + lg).then(() => {
-      const P = window.PC_PACK && PC_PACK['vid-' + lg];
-      if (P && P[id]) { try { const bin = atob(P[id]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); vblob[k] = URL.createObjectURL(new Blob([u8], { type: 'video/mp4' })); return [vblob[k], 1]; } catch (e) {} }
-      return ['vid-' + id + '-' + lg + '.mp4?v=3', 0];
-    });
+    const url = vdUrl(id, lg);
+    const fromNet = () => fetch(url).then(r => { if (!r.ok) throw new Error('http ' + r.status); const c = r.clone(); try { if (window.caches) caches.open('sj-vid-v4').then(ch => ch.put(url, c)).catch(() => {}); } catch (e) {} return r.blob(); });
+    const get = (window.caches ? caches.open('sj-vid-v4').then(ch => ch.match(url)).then(m => m ? m.blob() : fromNet()).catch(() => fromNet()) : fromNet());
+    return get.then(bl => { vblob[k] = URL.createObjectURL(new Blob([bl], { type: 'video/mp4' })); return [vblob[k], 1]; }).catch(() => [url, 0]);
   }
+  window.loadVidPack = () => { const lg = vl(); try { VIDS.forEach(v => { if (v.d[lg]) vidSrc(v.id, lg); }); } catch (e) {} };
   function vidPlay(id, pre, lang) {
     const V = vget(id); if (!V) return; stopTv(); const lg = lang || vl(), D = V.d[lg];
     const sib = /^(signup|login)-/.test(id) ? (id.startsWith('signup') ? 'login' : 'signup') + '-' + id.split('-')[1] : '';
     const S = sib && vget(sib);
     const order = VIDS.filter(v => pre ? !/^(qr|attend)/.test(v.id) : true).filter(v => v.roles.includes(role()) || pre); const nx = order[(order.findIndex(v => v.id === id) + 1) % order.length];
-    body('<div class="tv"><button type="button" class="tv-back">' + svg('prev', 14) + tr('All videos', 'Lahat ng video') + '</button><h3>' + esc(V.t[lg === 'fil' ? 1 : 0]) + '</h3>' +
-      '<div class="vp-lang" role="group">' + ['en', 'fil'].map(k => '<button type="button" data-lg="' + k + '" class="' + (k === lg ? 'on' : '') + '">' + (k === 'en' ? 'English' : 'Filipino') + '</button>').join('') + '</div>' +
-      '<div class="vp"><video id="vp-video" playsinline muted autoplay controls preload="auto" poster="' + D.poster + '"></video><div class="vp-load">' + tr('Loading video…', 'Naglo-load ang video…') + '</div></div>' +
-      '<ol class="vp-steps">' + D.cues.map((c, i) => '<li><button type="button" data-seek="' + c[0] + '" data-i="' + i + '"><b>' + (i + 1) + '</b><span>' + esc(c[1]) + '</span></button></li>').join('') + '</ol>' +
-      '<div class="tv-ctl"><button type="button" data-a="replay" class="main">' + svg('replay', 16) + tr('Replay', 'Ulitin') + '</button><button type="button" data-a="slow">' + tr('Slow', 'Mabagal') + ' 0.75×</button>' + (S ? '<button type="button" data-a="sib">' + esc(S.t[lg === 'fil' ? 1 : 0]) + '</button>' : '') + (nx && nx.id !== id ? '<button type="button" data-a="next">' + tr('Next video', 'Susunod na video') + '</button>' : '') + '</div></div>');
+    body('<div class="tv tvw"><button type="button" class="tv-back">' + svg('prev', 14) + tr('All videos', 'Lahat ng video') + '</button><h3>' + esc(V.t[lg === 'fil' ? 1 : 0]) + '</h3>' +
+      '<div class="vp-col"><div class="vp-lang" role="group">' + ['en', 'fil'].map(k => '<button type="button" data-lg="' + k + '" class="' + (k === lg ? 'on' : '') + '">' + (k === 'en' ? 'English' : 'Filipino') + '</button>').join('') + '</div>' +
+      '<div class="vp"><video id="vp-video" playsinline muted autoplay controls preload="auto" poster="' + D.poster + '"></video><div class="vp-load">' + tr('Loading video…', 'Naglo-load ang video…') + '</div><button type="button" class="vp-fs" data-a="fs" aria-label="Fullscreen">' + svg('play', 14) + '<span>' + tr('Full screen', 'Full screen') + '</span></button></div></div>' +
+      '<div class="vp-col2"><ol class="vp-steps">' + D.cues.map((c, i) => '<li><button type="button" data-seek="' + c[0] + '" data-i="' + i + '"><b>' + (i + 1) + '</b><span>' + esc(c[1]) + '</span></button></li>').join('') + '</ol>' +
+      '<div class="tv-ctl"><button type="button" data-a="replay" class="main">' + svg('replay', 16) + tr('Replay', 'Ulitin') + '</button><button type="button" data-a="slow">' + tr('Slow', 'Mabagal') + ' 0.75×</button>' + (S ? '<button type="button" data-a="sib">' + esc(S.t[lg === 'fil' ? 1 : 0]) + '</button>' : '') + (nx && nx.id !== id ? '<button type="button" data-a="next">' + tr('Next video', 'Susunod na video') + '</button>' : '') + '</div></div></div>');
     const v = $('#vp-video'), ld = $('.vp-load'), btns = [...document.querySelectorAll('.vp-steps button')]; let ci = -1;
     const upd = () => { let k = -1; for (let i = 0; i < D.cues.length; i++) if (D.cues[i][0] <= v.currentTime + 0.2) k = i; if (k !== ci) { ci = k; btns.forEach((b, i) => b.classList.toggle('on', i === k)); } if (v.duration && v.currentTime / v.duration > 0.8) vmark(id); };
     v.addEventListener('timeupdate', upd); v.addEventListener('playing', () => { if (ld) ld.style.display = 'none'; }); v.addEventListener('loadeddata', () => { if (ld) ld.style.display = 'none'; });
-    v.addEventListener('error', () => { stopTv(); body('<p class="pc-lead">' + tr('The video could not load. Here is the picture guide instead.', 'Hindi ma-load ang video. Narito ang gabay na may larawan.') + '</p>'); loadPack('help').then(() => { if ($('#modal-pc')) tutPlay(V.fb, pre); }); });
+    v.addEventListener('error', () => { if (!v.getAttribute('src')) return; stopTv(); body('<p class="pc-lead">' + tr('The video could not load. Here is the picture guide instead.', 'Hindi ma-load ang video. Narito ang gabay na may larawan.') + '</p>'); loadPack('help').then(() => { if ($('#modal-pc')) tutPlay(V.fb, pre); }); });
     vidSrc(id, lg).then(r => { if (!document.body.contains(v)) return; v.src = r[0]; if (r[1] && ld) { ld.style.display = 'none'; const n = document.createElement('p'); n.className = 'vp-off'; n.textContent = tr('Saved on this phone. Plays without internet.', 'Naka-save sa phone na ito. Gumagana kahit walang internet.'); v.closest('.vp').after(n); } const p = v.play(); if (p && p.catch) p.catch(() => { if (ld) ld.style.display = 'none'; }); });
     $('#pc-body').onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -12151,6 +12169,7 @@ function init() {
       if (b.dataset.lg) { v.pause(); vidPlay(id, pre, b.dataset.lg); return; }
       if (b.dataset.seek) { v.currentTime = parseFloat(b.dataset.seek); v.play(); return; }
       const a = b.dataset.a;
+      if (a === 'fs') { const w = v.closest('.vp'); const f = w.requestFullscreen || w.webkitRequestFullscreen || w.msRequestFullscreen; if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else if (f) { try { const pr = f.call(w); if (pr && pr.catch) pr.catch(() => { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }); } catch (e) {} } else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); return; }
       if (a === 'replay') { v.currentTime = 0; ci = -1; v.play(); }
       if (a === 'slow') { v.playbackRate = v.playbackRate === 1 ? 0.75 : 1; b.classList.toggle('on', v.playbackRate !== 1); }
       if (a === 'sib') { v.pause(); vidPlay(sib, pre, lg); }
@@ -12379,7 +12398,7 @@ function init() {
   /* daily local copy for admins and teachers (cheap safety net) */
   setTimeout(() => { try { if (DB && DB.auth && (DB.auth.role === 'admin')) takeSnap(false); } catch (e) {} }, 15000);
   setTimeout(measureSkew, 2500);
-  window.loadBgPack = () => loadPack('bg'); window.loadVidPack = () => loadPack('vid-' + vl()); window.pcConfirm = confirmCard; window.pcOpenHelp = openHelp; window.pcOpenPilot = openPilot;
+  window.loadBgPack = () => loadPack('bg'); window.pcConfirm = confirmCard; window.pcOpenHelp = openHelp; window.pcOpenPilot = openPilot;
   document.addEventListener('click', e => { const b = e.target.closest('[data-pc-help]'); if (b) openHelp('guide'); });
 })();
 

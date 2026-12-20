@@ -1,5 +1,5 @@
 /* SJBHS Portal service worker: network-first so updates show right away; the app shell and libraries are kept for offline use. */
-const CACHE = 'attendly-v89';
+const CACHE = 'attendly-v90';
 const SHELL = ['./', './index.html'];
 // Libraries the page needs. They are saved on install so the portal still has its styling, icons and scanner in airplane mode.
 const LIBS = [
@@ -11,7 +11,7 @@ const LIBS = [
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'
 ];
 // Video packs: saved at install so the tutorials work offline right after the first visit.
-const PACKS = ['./vid-en-pack.js?v=2', './vid-fil-pack.js?v=2'];
+const PACKS = [];
 const OFFLINE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title><body style="font-family:system-ui;padding:2rem;text-align:center"><h2>You are offline</h2><p>Open the portal once while online so it can be saved on this phone, then it works offline.</p><button onclick="location.reload()" style="padding:.6rem 1rem;font-size:1rem">Try again</button>';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
