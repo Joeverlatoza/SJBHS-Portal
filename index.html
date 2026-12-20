@@ -2016,9 +2016,17 @@ function pushToCloud() {
       const cur = await sb.from('school_state').select('data').eq('id', 1).maybeSingle();
       if (cur && cur.data && cur.data.data && cloudKeepNewAccounts(cur.data.data)) { try { localStorage.setItem(DB_KEY, JSON.stringify(dbNoAuth())); } catch (e) {} }
     } catch (e) {}
-    sb.from('school_state').upsert({ id: 1, data: dbNoAuth() }).then(({ error }) => {
-      if (error) { markDirty(); toast('Could not sync to the cloud. Your changes are saved on this device and will sync when you are back online.', 'warning'); }
-      else clearDirty();
+    let admPw = ''; try { admPw = (DB.auth && DB.auth.role === 'admin' && sessionStorage.getItem('sj_adm')) || ''; } catch (e) {}
+    const direct = () => sb.from('school_state').upsert({ id: 1, data: dbNoAuth() });
+    const fail = () => { markDirty(); toast('Could not sync to the cloud. Your changes are saved on this device and will sync when you are back online.', 'warning'); };
+    // Writes go through the state-write edge function (it protects names, photos and classes the teacher locked).
+    // If the function is not reachable (not deployed yet), fall back to a direct write.
+    sb.functions.invoke('state-write', { body: { data: dbNoAuth(), password: admPw } }).then(async ({ data, error }) => {
+      if (!error && data && data.ok) { clearDirty(); return; }
+      const st = error && error.context && error.context.status;
+      if (st === 403) { clearDirty(); toast('Not saved: name, photo and class can only be changed by the teacher or admin.', 'error'); return; }
+      if (st === 404) { const r = await direct(); if (r.error) fail(); else clearDirty(); return; }
+      fail();
     }).catch(() => markDirty());
   }, 250);
 }
@@ -4624,6 +4632,7 @@ function studentClassPrompt() {
   d.querySelector('#cp-logout').addEventListener('click', () => { d.remove(); document.getElementById('logout-btn').click(); });
 }
 function logout() {
+  try { sessionStorage.removeItem('sj_adm'); } catch (e) {}
   askConfirm('Log out', 'You will need to sign in again to continue.', () => {
     DB.auth = null;
     entrySet(null);
@@ -4914,6 +4923,7 @@ document.getElementById('admin-access-submit').addEventListener('click', async (
   if (!pw) { toast('Enter the admin password.', 'warning'); return; }
   const hash = await sha256Hex(pw);
   if (hash === ADMIN_PASSWORD_HASH) {
+    try { sessionStorage.setItem('sj_adm', pw); } catch (e) {}
     DB.auth = { role: 'admin', userId: 'admin', name: 'Administrator', loginAt: new Date().toISOString() };
     saveDB();
     showApp();
