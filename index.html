@@ -12497,7 +12497,7 @@ document.addEventListener('DOMContentLoaded', init);
         a.logins = [{ t: new Date().toISOString(), place: d.place || '', device: d.device || '', ip: d.ip || '', m: (typeof loginMethod !== 'undefined' ? loginMethod : '') }].concat(a.logins || []).slice(0, 5); saveDB();
       }).catch(() => {});
     } catch (e) {}
-    if (r === 'teacher') setTimeout(() => { const a = acct(); if (a && !a.alertEmail && !/@gmail\.com$/i.test(email) && window.pcOpenHelp && !document.getElementById('modal-pc')) { toast(T('Add your Gmail so we can warn you about new sign-ins.', 'Ilagay ang Gmail mo para maabisuhan ka sa bagong sign-in.'), 'warning'); window.pcOpenHelp('sec'); } }, 3000);
+    if (r === 'teacher' || r === 'student') setTimeout(() => { const a = acct(); if (a && !a.alertEmail && !/@gmail\.com$/i.test(email) && window.pcOpenHelp && !document.getElementById('modal-pc')) { toast(T('Add your Gmail so we can warn you about new sign-ins.', 'Ilagay ang Gmail mo para maabisuhan ka sa bagong sign-in.'), 'warning'); window.pcOpenHelp('sec'); } }, 3000);
     startGuard();
   }
   const _fl = finishLogin;
