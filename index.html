@@ -12450,9 +12450,11 @@ document.addEventListener('DOMContentLoaded', init);
   /* ---------- 1) Email code (OTP) on every password login ---------- */
   window.sjOtp = async function (email) {
     if (DB.settings && DB.settings.requireOtp === false) return true;
+    /* Students already known on this phone skip the email code (saves emails; a NEW phone still needs it). */
+    try { if (typeof loginRole !== 'undefined' && loginRole === 'student') { const k = JSON.parse(localStorage.getItem('sj_known_' + normEmail(email)) || '[]'); if (k.includes(deviceId())) return true; } } catch (e) {}
     try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
     const send = async () => { const r = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }); return r.error || null; };
-    const bad = e => (e.status === 429 || /rate|too many|seconds/i.test(e.message || '')) ? T('Too many codes asked. Wait one minute, then try again.', 'Napakaraming hiningi na code. Maghintay ng isang minuto, tapos subukan ulit.') : T('Could not send the code. Try "Continue with Google", or tell your admin.', 'Hindi maipadala ang code. Subukan ang "Continue with Google", o sabihin sa admin.');
+    const bad = e => /email/i.test((e.code || '') + ' ' + (e.message || '')) && (e.status === 429 || /rate|limit/i.test((e.code || '') + (e.message || ''))) ? T('The school email limit was reached for now. Use "Continue with Google", or try again later.', 'Naabot ang limit ng email ng school sa ngayon. Gamitin ang "Magpatuloy gamit ang Google", o subukan ulit mamaya.') : (e.status === 429 || /rate|too many|seconds/i.test(e.message || '')) ? T('Too many codes asked. Wait one minute, then try again.', 'Napakaraming hiningi na code. Maghintay ng isang minuto, tapos subukan ulit.') : T('Could not send the code. Try "Continue with Google", or tell your admin.', 'Hindi maipadala ang code. Subukan ang "Continue with Google", o sabihin sa admin.');
     const err = await send(); if (err) { toast(bad(err), 'error'); return false; }
     return new Promise(res => {
       const d = document.createElement('div'); d.id = 'otp-modal';
@@ -12746,9 +12748,9 @@ document.addEventListener('DOMContentLoaded', init);
     const n = secs(), now = Date.now();
     if (n > 0) { e.preventDefault(); e.stopImmediatePropagation(); toast(T('Please wait ' + n + ' seconds before trying again.', 'Maghintay ng ' + n + ' segundo bago ulitin.'), 'warning'); return; }
     while (hist.length && now - hist[0] > 60000) hist.shift();
-    if (hist.length && now - hist[hist.length - 1] < 2500) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (hist.length && now - hist[hist.length - 1] < 1200) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     hist.push(now);
-    if (hist.length >= 6) { e.preventDefault(); e.stopImmediatePropagation(); hist.length = 0; cool(45, T('Too many tries. Please wait 45 seconds.', 'Sobra ang pagtatangka. Maghintay ng 45 segundo.')); }
+    if (hist.length >= 10) { e.preventDefault(); e.stopImmediatePropagation(); hist.length = 0; cool(20, T('Too many tries. Please wait 20 seconds.', 'Sobra ang pagtatangka. Maghintay ng 20 segundo.')); }
   }, true); });
   try {
     ['signInWithPassword', 'signUp', 'signInWithOtp', 'resetPasswordForEmail', 'verifyOtp'].forEach(m => {
