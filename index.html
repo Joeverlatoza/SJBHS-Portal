@@ -13032,5 +13032,22 @@ html[data-calm="1"] #screen-start>*,html[data-calm="1"] #screen-login>*,html[dat
   } catch (e) {}
 })();
 </script>
+<script>
+/* Tip when a phone browser is stuck on "Desktop site" */
+(function () {
+  function check() {
+    try {
+      const ua = navigator.userAgent || '', phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) <= 700;
+      if (!phone || /Mobi|Android.*Mobile/i.test(ua) || localStorage.getItem('sj_dsk_tip') === '1' || document.getElementById('sj-dsk')) return;
+      const fil = typeof APP_LANG !== 'undefined' && APP_LANG === 'fil', d = document.createElement('div'); d.id = 'sj-dsk';
+      d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99;background:#1d1416;color:#fff;border-radius:14px;padding:12px 14px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.4);animation:sjIn .4s ease both';
+      d.innerHTML = '<b>' + (fil ? 'Naka-Desktop site ang browser mo' : 'Your browser is on Desktop site') + '</b><br>' + (fil ? 'Para mas maayos sa phone: pindutin ang ⋮ (menu) at alisin ang check sa <b>Desktop site</b>. Kung bumabalik ito, sa Settings → Site settings → Desktop site, i-off para sa lahat ng site.' : 'For a better phone layout: tap the ⋮ menu and untick <b>Desktop site</b>. If it keeps coming back, go to Settings → Site settings → Desktop site and turn it off for all sites.') + '<div style="text-align:right;margin-top:8px"><button type="button" style="background:#fff;color:#1d1416;border:0;border-radius:10px;padding:7px 14px;font-weight:700">OK</button></div>';
+      d.querySelector('button').onclick = () => { try { localStorage.setItem('sj_dsk_tip', '1'); } catch (e) {} d.remove(); };
+      document.body.appendChild(d);
+    } catch (e) {}
+  }
+  setTimeout(check, 2500);
+})();
+</script>
 </body>
 </html>
