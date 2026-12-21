@@ -12850,12 +12850,43 @@ document.addEventListener('DOMContentLoaded', init);
 })();
 </script>
 <style>
-/* Calm Counseling background: soft sky, mint and lavender that drift very slowly */
-main:has(> section[data-view="counseling"].active){background-color:#eef7f6;background-image:radial-gradient(60% 50% at 12% 8%,rgba(186,230,253,.75),transparent 70%),radial-gradient(55% 45% at 92% 18%,rgba(221,214,254,.6),transparent 70%),radial-gradient(60% 50% at 20% 95%,rgba(187,247,208,.6),transparent 70%),radial-gradient(50% 45% at 88% 88%,rgba(254,240,213,.7),transparent 70%);background-size:140% 140%;background-attachment:local;animation:cncalm 40s ease-in-out infinite alternate}
-html.dark main:has(> section[data-view="counseling"].active){background-color:#0f1f24;background-image:radial-gradient(60% 50% at 12% 8%,rgba(56,189,248,.14),transparent 70%),radial-gradient(55% 45% at 92% 18%,rgba(167,139,250,.13),transparent 70%),radial-gradient(60% 50% at 20% 95%,rgba(52,211,153,.12),transparent 70%),radial-gradient(50% 45% at 88% 88%,rgba(251,191,36,.07),transparent 70%)}
-@keyframes cncalm{from{background-position:0% 0%}to{background-position:100% 100%}}
-@media (prefers-reduced-motion:reduce){main:has(> section[data-view="counseling"].active){animation:none}}
-html[data-calm="1"] main:has(> section[data-view="counseling"].active){animation:none}
+/* Calm Counseling scene: misty sky, soft sun, slow clouds and layered hills; the cards turn into frosted glass */
+#cn-scene{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility .6s;background:linear-gradient(180deg,#cfe9f1 0%,#e2f3f1 38%,#eef7ef 70%,#f6f8ee 100%);overflow:hidden}
+body:has(section[data-view="counseling"].active) #cn-scene{opacity:1;visibility:visible}
+body:has(section[data-view="counseling"].active) #app{position:relative;z-index:1}
+body:has(section[data-view="counseling"].active) main{background:transparent!important}
+#cn-scene .sun{position:absolute;right:-8%;top:6%;width:62vmin;height:62vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,247,214,.95) 0%,rgba(255,236,170,.55) 32%,rgba(255,236,170,0) 68%);animation:cnsun 9s ease-in-out infinite alternate}
+#cn-scene .cl{position:absolute;height:9vmin;min-height:46px;border-radius:99px;background:rgba(255,255,255,.7);filter:blur(7px);animation:cndrift linear infinite}
+#cn-scene .cl::before,#cn-scene .cl::after{content:"";position:absolute;background:inherit;border-radius:50%}
+#cn-scene .cl::before{width:45%;height:150%;left:14%;bottom:30%}#cn-scene .cl::after{width:36%;height:125%;right:16%;bottom:25%}
+#cn-scene .c1{top:14%;width:34vmin;left:-40vmin;animation-duration:95s}
+#cn-scene .c2{top:30%;width:26vmin;left:-30vmin;animation-duration:130s;animation-delay:-50s;opacity:.7}
+#cn-scene .c3{top:8%;width:20vmin;left:-24vmin;animation-duration:160s;animation-delay:-100s;opacity:.55}
+#cn-scene svg{position:absolute;left:0;bottom:0;width:100%;height:42%}
+@keyframes cndrift{to{transform:translateX(calc(100vw + 90vmin))}}
+@keyframes cnsun{from{transform:scale(.96);opacity:.85}to{transform:scale(1.05);opacity:1}}
+html.dark #cn-scene{background:linear-gradient(180deg,#0b1a22 0%,#10262d 45%,#143034 80%,#16363a 100%)}
+html.dark #cn-scene .sun{background:radial-gradient(circle,rgba(190,214,255,.5) 0%,rgba(150,180,240,.18) 34%,rgba(150,180,240,0) 66%)}
+html.dark #cn-scene .cl{background:rgba(160,190,210,.16)}
+section[data-view="counseling"] .bg-white.rounded-xl,section[data-view="counseling"] [class*="bg-white"][class*="rounded"]{background:rgba(255,255,255,.66)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.75)!important;border-radius:20px!important;box-shadow:0 14px 30px -20px rgba(36,92,100,.45)}
+html.dark section[data-view="counseling"] .bg-white.rounded-xl,html.dark section[data-view="counseling"] [class*="bg-white"][class*="rounded"]{background:rgba(20,40,46,.62)!important;border-color:rgba(255,255,255,.1)!important}
+section[data-view="counseling"] [class*="bg-rose-50"],section[data-view="counseling"] [class*="bg-indigo-50"],section[data-view="counseling"] [class*="bg-amber-50"]{background-color:rgba(255,255,255,.6)!important}
+section[data-view="counseling"] .bg-gradient-to-br{background-image:linear-gradient(135deg,rgba(255,255,255,.78),rgba(205,236,238,.62))!important;border-color:rgba(255,255,255,.8)!important}
+html.dark section[data-view="counseling"] .bg-gradient-to-br{background-image:linear-gradient(135deg,rgba(24,52,58,.8),rgba(18,40,46,.7))!important}
+section[data-view="counseling"] [class*="bg-teal-600"],section[data-view="counseling"] [class*="bg-teal-700"],section[data-view="counseling"] [class*="bg-indigo-600"],section[data-view="counseling"] [class*="bg-indigo-700"]{background-image:linear-gradient(135deg,#43a1a6,#2e7f8a)!important;background-color:#2e7f8a!important;border-color:transparent!important;color:#fff!important;box-shadow:0 8px 18px -10px rgba(46,127,138,.8)}
+section[data-view="counseling"] [class*="bg-teal-100"],section[data-view="counseling"] [class*="bg-teal-50"]{background-color:rgba(205,236,238,.7)!important}
+section[data-view="counseling"] [class*="text-teal-"]:not([class*="bg-teal-600"]),section[data-view="counseling"] [class*="text-indigo-"]{color:#2b6f78!important}
+section[data-view="counseling"] [class*="bg-teal-600"] [class*="text-teal-"]{color:#fff!important}
+html.dark section[data-view="counseling"] [class*="text-teal-"],html.dark section[data-view="counseling"] [class*="text-indigo-"]{color:#8fd3d8!important}
+section[data-view="counseling"] [class*="border-teal-"],section[data-view="counseling"] [class*="border-indigo-"]{border-color:rgba(63,154,160,.35)!important}
+section[data-view="counseling"] .cn-tab:not([class*="bg-teal-600"]){background:rgba(255,255,255,.55);border-color:rgba(63,154,160,.28)!important;color:#35656b}
+section[data-view="counseling"] button.rounded-lg:not([class*="bg-teal-600"]):not([class*="rose"]):not(.cn-tab){border-color:rgba(63,154,160,.3)}
+section[data-view="counseling"] [class*="text-teal-"] svg,section[data-view="counseling"] [class*="text-indigo-"] svg{color:inherit}
+html.dark section[data-view="counseling"] [class*="bg-rose-50"],html.dark section[data-view="counseling"] [class*="bg-indigo-50"],html.dark section[data-view="counseling"] [class*="bg-amber-50"],html.dark section[data-view="counseling"] [class*="bg-teal-100"],html.dark section[data-view="counseling"] [class*="bg-teal-50"]{background-color:rgba(20,44,50,.62)!important}
+html.dark section[data-view="counseling"] .cn-tab:not([class*="bg-teal-600"]){background:rgba(255,255,255,.07);border-color:rgba(143,211,216,.25)!important;color:#bfe3e6}
+html.dark #cn-scene svg{opacity:.32}
+@media (prefers-reduced-motion:reduce){#cn-scene .sun,#cn-scene .cl{animation:none}}
+html[data-calm="1"] #cn-scene .sun,html[data-calm="1"] #cn-scene .cl{animation:none}
 </style>
 <script>
 /* Admin "log everyone out": when settings.forceId changes, every older session is signed out on its next check */
@@ -13118,6 +13149,18 @@ html[data-calm="1"] #screen-start>*,html[data-calm="1"] #screen-login>*,html[dat
   ['login-email', 'signup-email', 'reset-email'].forEach(id => { const i = $(id); if (!i) return; i.addEventListener('blur', () => { const v = i.value.trim(); i.classList.toggle('sj-ok', !!v && i.validity.valid); i.classList.toggle('sj-bad', !!v && !i.validity.valid); }); i.addEventListener('input', () => { i.classList.remove('sj-bad'); }); });
   /* caps lock */
   const lp = $('login-password'); if (lp) { const n = document.createElement('p'); n.className = 'sj-note hidden'; n.textContent = T('Caps Lock is on', 'Naka-on ang Caps Lock'); lp.parentNode.after(n); const f = e => n.classList.toggle('hidden', !(e.getModifierState && e.getModifierState('CapsLock'))); lp.addEventListener('keydown', f); lp.addEventListener('keyup', f); lp.addEventListener('blur', () => n.classList.add('hidden')); }
+})();
+</script>
+<script>
+(function () {
+  if (document.getElementById('cn-scene')) return;
+  const d = document.createElement('div'); d.id = 'cn-scene'; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = '<div class="sun"></div><div class="cl c1"></div><div class="cl c2"></div><div class="cl c3"></div>' +
+    '<svg viewBox="0 0 400 200" preserveAspectRatio="none"><defs><linearGradient id="cnh1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d6cf"/><stop offset="1" stop-color="#8cc3bf"/></linearGradient><linearGradient id="cnh2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcac3"/><stop offset="1" stop-color="#6fb1ad"/></linearGradient><linearGradient id="cnh3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb5ae"/><stop offset="1" stop-color="#4f9a98"/></linearGradient></defs>' +
+    '<path d="M0 90 C70 50 140 60 210 85 S340 100 400 70 V200 H0Z" fill="url(#cnh1)" opacity=".75"/>' +
+    '<path d="M0 120 C60 95 130 90 200 112 S330 135 400 105 V200 H0Z" fill="url(#cnh2)" opacity=".85"/>' +
+    '<path d="M0 155 C80 130 150 135 220 150 S340 170 400 148 V200 H0Z" fill="url(#cnh3)"/></svg>';
+  document.body.insertBefore(d, document.body.firstChild);
 })();
 </script>
 </body>
