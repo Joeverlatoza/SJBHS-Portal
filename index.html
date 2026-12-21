@@ -12861,9 +12861,10 @@ html[data-calm="1"] main:has(> section[data-view="counseling"].active){animation
 /* Admin "log everyone out": when settings.forceId changes, every older session is signed out on its next check */
 (function () {
   const loadT = Date.now();
+  window.sjForceKey = function () { const st = (DB && DB.settings) || {}, r = DB && DB.auth && DB.auth.role; const k = (st.forceId || '') + '|' + (r === 'teacher' ? (st.forceTeachers || '') : r === 'student' ? (st.forceStudents || '') : ''); return k === '|' ? '' : k; };
   function chk() {
     try {
-      if (!DB || !DB.auth) return; const id = DB.settings && DB.settings.forceId; if (!id) return;
+      if (!DB || !DB.auth) return; const id = window.sjForceKey(); if (!id) return;
       if (DB.auth.forceSeen === id) return;
       if (Date.parse(DB.auth.loginAt || '') >= loadT - 2000 && DB.auth.forceSeen === undefined) { DB.auth.forceSeen = id; saveDB(); return; }
       DB.auth = null; try { entrySet(null); } catch (e) {} saveDB();
@@ -12874,6 +12875,32 @@ html[data-calm="1"] main:has(> section[data-view="counseling"].active){animation
   }
   setInterval(chk, 15000); document.addEventListener('visibilitychange', chk); window.addEventListener('online', chk); setTimeout(chk, 1500);
   const r0 = refreshAfterRemoteChange; window.refreshAfterRemoteChange = refreshAfterRemoteChange = function () { chk(); return r0.apply(this, arguments); };
+})();
+</script>
+<script>
+/* Admin: log out teachers, students or everyone (Help > Security) */
+(function () {
+  const T = (en, fil) => (typeof APP_LANG !== 'undefined' && APP_LANG === 'fil') ? fil : en;
+  const h0 = window.sjSecHtml, w0 = window.sjSecWire;
+  window.sjSecHtml = function () {
+    let h = h0.apply(this, arguments);
+    if (DB.auth && DB.auth.role === 'admin') h += '<div class="pc-card"><h4 class="pc-h">' + T('Log out accounts', 'I-log out ang mga account') + '</h4><p class="pc-note">' + T('Signs people out on every phone. They can sign in again right away. You stay signed in.', 'Ilo-log out sila sa lahat ng phone. Pwede silang mag-login ulit agad. Hindi ka malo-logout.') + '</p>' +
+      '<select id="sj-lo-aud" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #d9c3c7;border-radius:10px;margin:6px 0;background:#fff;color:#2a1216"><option value="teachers">' + T('Teachers only', 'Teachers lang') + '</option><option value="students">' + T('Students only', 'Students lang') + '</option><option value="all">' + T('Teachers and students', 'Teachers at students') + '</option></select>' +
+      '<button type="button" class="pc-btn" id="sj-lo-go">' + T('Log them out now', 'I-log out na ngayon') + '</button></div>';
+    return h;
+  };
+  window.sjSecWire = function () {
+    w0.apply(this, arguments);
+    const b = document.getElementById('sj-lo-go'); if (!b) return;
+    b.addEventListener('click', () => askConfirm(T('Log out accounts', 'I-log out ang mga account'), T('They will be signed out on all devices.', 'Ilo-log out sila sa lahat ng device.'), async () => {
+      const aud = document.getElementById('sj-lo-aud').value, st = DB.settings, id = 'f' + Date.now();
+      let pw = ''; try { pw = sessionStorage.getItem('sj_adm') || ''; } catch (e) {}
+      if (!pw) pw = window.prompt(T('Admin password', 'Admin password')) || ''; if (!pw) return;
+      if (aud === 'teachers') st.forceTeachers = id; else if (aud === 'students') st.forceStudents = id; else st.forceId = id;
+      DB.auth.forceSeen = window.sjForceKey(); saveDB();
+      try { const r = await sb.functions.invoke('account-guard', { body: { action: 'logout_group', audience: aud, password: pw } }); toast(r && r.data && r.data.ok ? T('Done. ' + (r.data.n || 0) + ' sessions ended.', 'Tapos na. ' + (r.data.n || 0) + ' session ang tinapos.') : T('Marked for logout. Open phones sign out within a minute.', 'Na-mark na. Magla-logout ang mga bukas na phone sa loob ng isang minuto.'), 'success'); } catch (e) { toast(T('Marked for logout. Open phones sign out within a minute.', 'Na-mark na. Magla-logout ang mga bukas na phone sa loob ng isang minuto.'), 'success'); }
+    }));
+  };
 })();
 </script>
 </body>
