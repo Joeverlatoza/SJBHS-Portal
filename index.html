@@ -12903,5 +12903,134 @@ html[data-calm="1"] main:has(> section[data-view="counseling"].active){animation
   };
 })();
 </script>
+<style>
+/* ===== Polish: transitions, dropzones, export sheet ===== */
+@keyframes sjIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes sjFade{from{opacity:0}to{opacity:1}}
+@keyframes sjPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes sjSpin{to{transform:rotate(360deg)}}
+@keyframes sjSheen{from{background-position:200% 0}to{background-position:-200% 0}}
+#screen-start,#screen-login,#screen-cloud{animation:sjFade .45s ease both}
+#screen-start>*,#screen-login>*,#screen-cloud>*{animation:sjIn .55s cubic-bezier(.2,.8,.2,1) both}
+#login-form:not(.hidden),#signup-form:not(.hidden),#reset-form:not(.hidden),#start-step-lang:not(.hidden),#start-step-role:not(.hidden){animation:sjIn .45s cubic-bezier(.2,.8,.2,1) both}
+#login-form:not(.hidden)>*,#signup-form:not(.hidden)>*,#reset-form:not(.hidden)>*{animation:sjIn .5s cubic-bezier(.2,.8,.2,1) both}
+#login-form>*:nth-child(2),#signup-form>*:nth-child(2),#reset-form>*:nth-child(2){animation-delay:.05s}
+#login-form>*:nth-child(3),#signup-form>*:nth-child(3),#reset-form>*:nth-child(3){animation-delay:.1s}
+#login-form>*:nth-child(4),#signup-form>*:nth-child(4),#reset-form>*:nth-child(4){animation-delay:.15s}
+#login-form>*:nth-child(5),#signup-form>*:nth-child(5){animation-delay:.2s}
+#signup-form>*:nth-child(n+6){animation-delay:.25s}
+#app{animation:sjFade .5s ease both}
+button,a,input,select,textarea,summary{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .12s ease,opacity .18s ease}
+button:not(:disabled):active{transform:scale(.97)}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(123,30,43,.14)}
+.bg-white.rounded-xl,.dark\:bg-slate-900.rounded-xl{transition:box-shadow .25s ease,transform .25s ease,border-color .25s ease}
+button.sj-busy{position:relative;color:transparent!important;pointer-events:none}
+button.sj-busy::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:sjSpin .7s linear infinite}
+/* dropzone */
+.sj-dz{position:relative;border:2px dashed #cdbfc2;border-radius:16px;padding:18px 14px;text-align:center;background:linear-gradient(180deg,rgba(123,30,43,.03),rgba(201,162,39,.05));transition:border-color .2s,background .2s,transform .2s,box-shadow .2s;cursor:pointer;overflow:hidden}
+.sj-dz:hover{border-color:#7b1e2b;transform:translateY(-1px)}
+.sj-dz.over{border-color:#7b1e2b;background:rgba(123,30,43,.09);transform:scale(1.015);box-shadow:0 10px 28px -12px rgba(123,30,43,.45)}
+html.dark .sj-dz{border-color:#4a3a3e;background:rgba(255,255,255,.03)}html.dark .sj-dz:hover,html.dark .sj-dz.over{border-color:#e0a3ad}
+.sj-dz input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.sj-dz-ic{width:46px;height:46px;margin:0 auto 8px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#7b1e2b;color:#fff;box-shadow:0 8px 18px -8px rgba(123,30,43,.7);transition:transform .25s}
+.sj-dz:hover .sj-dz-ic,.sj-dz.over .sj-dz-ic{transform:translateY(-3px) rotate(-4deg)}
+.sj-dz-t{font-size:13.5px;font-weight:700}.sj-dz-h{font-size:11.5px;opacity:.65;margin-top:2px}
+.sj-dz-chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:8px}
+.sj-dz-chips span{font-size:10px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:99px;background:rgba(123,30,43,.1);color:#7b1e2b}
+html.dark .sj-dz-chips span{background:rgba(255,255,255,.1);color:#f1c9cf}
+.sj-dz-file{display:none;align-items:center;gap:8px;justify-content:center;margin-top:10px;font-size:12px;font-weight:600;color:#166534}
+html.dark .sj-dz-file{color:#86efac}
+.sj-dz.has .sj-dz-file{display:flex;animation:sjPop .4s ease both}
+.sj-dz.has .sj-dz-ic{background:#16a34a}
+.sj-dz.busy::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);background-size:200% 100%;animation:sjSheen 1s linear infinite;pointer-events:none}
+/* export sheet */
+.sj-ex{position:fixed;inset:0;z-index:95;background:rgba(15,10,12,.55);display:flex;align-items:flex-end;justify-content:center;animation:sjFade .2s ease both;backdrop-filter:blur(3px)}
+.sj-ex-box{width:100%;max-width:460px;background:#fff;color:#1d1416;border-radius:22px 22px 0 0;padding:18px 18px 22px;max-height:92vh;overflow:auto;animation:sjIn .35s cubic-bezier(.2,.8,.2,1) both}
+@media(min-width:640px){.sj-ex{align-items:center}.sj-ex-box{border-radius:22px}}
+html.dark .sj-ex-box{background:#1b1416;color:#f4eef0}
+.sj-ex h3{font-size:17px;font-weight:800;margin:0}.sj-ex p{font-size:12px;opacity:.7;margin:3px 0 0}
+.sj-ex-fmt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.sj-ex-f{border:2px solid #e5d8db;border-radius:14px;padding:12px 10px;text-align:left;background:transparent;color:inherit;cursor:pointer}
+html.dark .sj-ex-f{border-color:#3a2d31}
+.sj-ex-f b{display:block;font-size:13.5px}.sj-ex-f small{font-size:11px;opacity:.65}
+.sj-ex-f.on{border-color:#7b1e2b;background:rgba(123,30,43,.07);box-shadow:0 0 0 3px rgba(123,30,43,.12)}
+.sj-ex-pv{border:1px solid #e5d8db;border-radius:12px;overflow:auto;max-height:150px;font-size:11px}
+html.dark .sj-ex-pv{border-color:#3a2d31}
+.sj-ex-pv table{border-collapse:collapse;width:100%}.sj-ex-pv td,.sj-ex-pv th{padding:5px 8px;white-space:nowrap;text-align:left;border-bottom:1px solid rgba(128,128,128,.15)}
+.sj-ex-pv th{position:sticky;top:0;background:#f7f1f2;color:#1d1416}html.dark .sj-ex-pv th{background:#26191c;color:#f4eef0}
+.sj-ex-go{width:100%;margin-top:14px;border:0;border-radius:14px;padding:13px;font-weight:800;font-size:14px;color:#fff;background:#7b1e2b;cursor:pointer;position:relative}
+.sj-ex-x{background:transparent!important;color:inherit!important;border:1px solid rgba(128,128,128,.35)!important;margin-top:8px}
+.sj-ex-ok{text-align:center;padding:18px 0 6px}.sj-ex-ok svg{animation:sjPop .5s ease both}
+@media (prefers-reduced-motion:reduce){#screen-start,#screen-login,#screen-cloud,#screen-start>*,#screen-login>*,#screen-cloud>*,#login-form>*,#signup-form>*,#reset-form>*,#app,.sj-ex,.sj-ex-box,.sj-dz.busy::after{animation:none!important}.sj-dz,.sj-dz-ic{transition:none}}
+html[data-calm="1"] #screen-start>*,html[data-calm="1"] #screen-login>*,html[data-calm="1"] #login-form>*,html[data-calm="1"] #signup-form>*{animation:none!important}
+</style>
+<script>
+(function () {
+  const T = (en, fil) => (typeof APP_LANG !== 'undefined' && APP_LANG === 'fil') ? fil : en;
+  const E = s => escapeHtml(String(s == null ? '' : s));
+  /* ---- dropzones ---- */
+  const IDS = ['stu-file', 'alt-file', 'ad-file', 'ad-gen-file', 'ms-file', 't-sched-csv', 'sj-photos', 'sj-t-file', 'sj-gfile', 'lc-pfiles'];
+  const SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4l-4.5 4.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>';
+  const CHK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  function enhance(inp) {
+    if (inp.dataset.dz) return; inp.dataset.dz = 1;
+    const multi = inp.multiple, acc = (inp.getAttribute('accept') || '').split(',').map(x => x.trim()).filter(x => x && !/\//.test(x) || /^image\//.test(x));
+    const chips = Array.from(new Set(acc.map(x => /^image/.test(x) ? 'IMAGE' : x.replace('.', '').toUpperCase()))).slice(0, 6);
+    const dz = document.createElement('div'); dz.className = 'sj-dz';
+    dz.innerHTML = '<div class="sj-dz-ic">' + SVG + '</div><div class="sj-dz-t">' + (multi ? T('Tap to choose files or drop them here', 'I-tap para pumili ng files o i-drop dito') : T('Tap to choose a file or drop it here', 'I-tap para pumili ng file o i-drop dito')) + '</div>' + (chips.length ? '<div class="sj-dz-chips">' + chips.map(c => '<span>' + E(c) + '</span>').join('') + '</div>' : '') + '<div class="sj-dz-file"></div>';
+    inp.parentNode.insertBefore(dz, inp); dz.appendChild(inp); inp.className = '';
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, () => dz.classList.add('over')));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, () => dz.classList.remove('over')));
+    dz.addEventListener('change', () => {
+      const fs = Array.from(inp.files || []); if (!fs.length) return;
+      dz.classList.add('has', 'busy'); setTimeout(() => dz.classList.remove('busy'), 1400);
+      dz.querySelector('.sj-dz-file').innerHTML = CHK + '<span>' + E(fs.length === 1 ? fs[0].name + ' · ' + kb(fs[0].size) : fs.length + T(' files selected', ' files ang napili')) + '</span>';
+    }, true);
+  }
+  const scan = () => IDS.forEach(id => { const i = document.getElementById(id); if (i) enhance(i); });
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true }); scan();
+
+  /* ---- export sheet (attendance exports) ---- */
+  const csvOf = rows => '\uFEFF' + rows.map(r => r.map(c => { const s = String(c == null ? '' : c); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+  const dx = downloadXlsx;
+  window.downloadXlsx = downloadXlsx = function (rows, filename, sheet, widths) {
+    if (!/^attendance-/.test(filename || '') || !Array.isArray(rows)) return dx.apply(this, arguments);
+    const old = document.querySelector('.sj-ex'); if (old) old.remove();
+    let fmt = 'xlsx';
+    const o = document.createElement('div'); o.className = 'sj-ex';
+    const head = rows[0] || [], body = rows.slice(1, 5);
+    o.innerHTML = '<div class="sj-ex-box"><h3>' + T('Export attendance', 'I-export ang attendance') + '</h3><p>' + E(filename.replace(/\.xlsx$/, '')) + ' · ' + Math.max(0, rows.length - 1) + T(' students', ' estudyante') + '</p>' +
+      '<div class="sj-ex-fmt"><button type="button" class="sj-ex-f on" data-f="xlsx"><b>Excel</b><small>' + T('Best for printing and editing (.xlsx)', 'Pang-print at pang-edit (.xlsx)') + '</small></button><button type="button" class="sj-ex-f" data-f="csv"><b>CSV</b><small>' + T('Plain table, opens anywhere (.csv)', 'Simpleng table, bubukas kahit saan (.csv)') + '</small></button></div>' +
+      '<div class="sj-ex-pv"><table><thead><tr>' + head.map(h => '<th>' + E(h) + '</th>').join('') + '</tr></thead><tbody>' + body.map(r => '<tr>' + r.map(c => '<td>' + E(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+      '<button type="button" class="sj-ex-go" id="sj-ex-go">' + T('Download', 'I-download') + '</button><button type="button" class="sj-ex-go sj-ex-x" id="sj-ex-x">' + T('Cancel', 'Kanselahin') + '</button></div>';
+    document.body.appendChild(o);
+    const close = () => o.remove();
+    o.addEventListener('click', e => { if (e.target === o) close(); });
+    o.querySelector('#sj-ex-x').onclick = close;
+    o.querySelectorAll('.sj-ex-f').forEach(b => b.onclick = () => { fmt = b.dataset.f; o.querySelectorAll('.sj-ex-f').forEach(x => x.classList.toggle('on', x === b)); });
+    o.querySelector('#sj-ex-go').onclick = () => {
+      const go = o.querySelector('#sj-ex-go'); go.classList.add('sj-busy');
+      setTimeout(() => {
+        if (fmt === 'csv') downloadBlob(csvOf(rows), filename.replace(/\.xlsx$/, '.csv'), 'text/csv;charset=utf-8'); else dx(rows, filename, sheet, widths);
+        o.querySelector('.sj-ex-box').innerHTML = '<div class="sj-ex-ok"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg><h3 style="margin-top:10px">' + T('Downloaded', 'Na-download na') + '</h3><p>' + E(fmt === 'csv' ? filename.replace(/\.xlsx$/, '.csv') : filename) + '</p></div>';
+        setTimeout(close, 1400);
+      }, 650);
+    };
+  };
+
+  /* ---- spinner on sign up / login buttons while the server answers ---- */
+  try {
+    ['signInWithPassword', 'signUp', 'signInWithOtp', 'verifyOtp', 'resetPasswordForEmail'].forEach(m => {
+      const f = sb.auth[m]; if (!f) return;
+      sb.auth[m] = async function () {
+        const bs = Array.from(document.querySelectorAll('#login-form button[type=submit],#signup-form button[type=submit],#reset-form button[type=submit]')).filter(b => b.offsetParent);
+        bs.forEach(b => b.classList.add('sj-busy'));
+        try { return await f.apply(sb.auth, arguments); } finally { bs.forEach(b => b.classList.remove('sj-busy')); }
+      };
+    });
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
