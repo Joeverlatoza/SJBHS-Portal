@@ -4632,8 +4632,8 @@ function studentClassPrompt() {
   d.querySelector('#cp-logout').addEventListener('click', () => { d.remove(); document.getElementById('logout-btn').click(); });
 }
 function logout() {
-  try { sessionStorage.removeItem('sj_adm'); } catch (e) {}
   askConfirm('Log out', 'You will need to sign in again to continue.', () => {
+    try { sessionStorage.removeItem('sj_adm'); } catch (e) {}
     DB.auth = null;
     entrySet(null);
     saveDB();
@@ -12847,6 +12847,33 @@ document.addEventListener('DOMContentLoaded', init);
     }
     return r;
   };
+})();
+</script>
+<style>
+/* Calm Counseling background: soft sky, mint and lavender that drift very slowly */
+main:has(> section[data-view="counseling"].active){background-color:#eef7f6;background-image:radial-gradient(60% 50% at 12% 8%,rgba(186,230,253,.75),transparent 70%),radial-gradient(55% 45% at 92% 18%,rgba(221,214,254,.6),transparent 70%),radial-gradient(60% 50% at 20% 95%,rgba(187,247,208,.6),transparent 70%),radial-gradient(50% 45% at 88% 88%,rgba(254,240,213,.7),transparent 70%);background-size:140% 140%;background-attachment:local;animation:cncalm 40s ease-in-out infinite alternate}
+html.dark main:has(> section[data-view="counseling"].active){background-color:#0f1f24;background-image:radial-gradient(60% 50% at 12% 8%,rgba(56,189,248,.14),transparent 70%),radial-gradient(55% 45% at 92% 18%,rgba(167,139,250,.13),transparent 70%),radial-gradient(60% 50% at 20% 95%,rgba(52,211,153,.12),transparent 70%),radial-gradient(50% 45% at 88% 88%,rgba(251,191,36,.07),transparent 70%)}
+@keyframes cncalm{from{background-position:0% 0%}to{background-position:100% 100%}}
+@media (prefers-reduced-motion:reduce){main:has(> section[data-view="counseling"].active){animation:none}}
+html[data-calm="1"] main:has(> section[data-view="counseling"].active){animation:none}
+</style>
+<script>
+/* Admin "log everyone out": when settings.forceId changes, every older session is signed out on its next check */
+(function () {
+  const loadT = Date.now();
+  function chk() {
+    try {
+      if (!DB || !DB.auth) return; const id = DB.settings && DB.settings.forceId; if (!id) return;
+      if (DB.auth.forceSeen === id) return;
+      if (Date.parse(DB.auth.loginAt || '') >= loadT - 2000 && DB.auth.forceSeen === undefined) { DB.auth.forceSeen = id; saveDB(); return; }
+      DB.auth = null; try { entrySet(null); } catch (e) {} saveDB();
+      try { if (sb) sb.auth.signOut({ scope: 'local' }).catch(() => {}); } catch (e) {}
+      try { sessionStorage.removeItem('sj_adm'); } catch (e) {}
+      renderAuthGate(); toast('For your safety, everyone was signed out. Please sign in again.', 'info');
+    } catch (e) {}
+  }
+  setInterval(chk, 15000); document.addEventListener('visibilitychange', chk); window.addEventListener('online', chk); setTimeout(chk, 1500);
+  const r0 = refreshAfterRemoteChange; window.refreshAfterRemoteChange = refreshAfterRemoteChange = function () { chk(); return r0.apply(this, arguments); };
 })();
 </script>
 </body>
