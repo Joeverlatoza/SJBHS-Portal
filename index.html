@@ -1965,6 +1965,15 @@ function mergeOfflineWork(local) {
       if (i < 0) { DB[k].push(x); changed = true; } else if (k === 'logs' && JSON.stringify(DB[k][i]) !== JSON.stringify(x)) { DB[k][i] = x; changed = true; }
     });
   });
+  // Admin work done on this device that is newer than the cloud copy (term, uploaded program and the schedules it gave to teachers) is kept.
+  try {
+    const ls = local.settings || {}, rs = DB.settings || (DB.settings = {});
+    if ((ls.termAt || 0) > (rs.termAt || 0)) { rs.currentTerm = Number(ls.currentTerm) || rs.currentTerm; rs.schoolYear = ls.schoolYear || rs.schoolYear; rs.termAt = ls.termAt; changed = true; }
+    if (local.program && String(local.program.importedAt || '') > String((DB.program || {}).importedAt || '')) {
+      DB.program = local.program; changed = true;
+      (local.teachers || []).forEach(lt => { const rt = (DB.teachers || []).find(x => x.id === lt.id); if (rt) { rt.schedule = lt.schedule || []; if (lt.scheduleNormal) rt.scheduleNormal = lt.scheduleNormal; if (lt.advisoryClassId) rt.advisoryClassId = lt.advisoryClassId; } });
+    }
+  } catch (e) {}
   // The signed-in person's own record: what they just saved on this device (grade and section, profile) wins over the older cloud copy.
   let myId = ''; try { const ss = readSession(); myId = (ss && ss.userId) || (DB.auth && DB.auth.userId) || ''; } catch (e) {}
   ['students', 'teachers'].forEach(k => {
@@ -1986,12 +1995,16 @@ function subscribeRealtime() {
     if (pl.new && pl.new.data) { const local = isDirty() ? JSON.parse(JSON.stringify(dbNoAuth())) : null; applyRemote(pl.new.data); if (local && mergeOfflineWork(local)) saveDB(); refreshAfterRemoteChange(); }
   }).subscribe();
 }
+let syncBusy = false, wentOffline = false, lastResync = 0;
 function resyncAfterOffline() {
-  if (!sb || !navigator.onLine) return;
-  if (cloudDocRef && !isDirty()) { refreshAfterRemoteChange(); return; }
+  if (!sb || !navigator.onLine || syncBusy) return;
+  if (Date.now() - lastResync < 8000) return;
+  if (cloudDocRef && !isDirty()) { if (wentOffline) { wentOffline = false; refreshAfterRemoteChange(); } return; }
+  lastResync = Date.now(); syncBusy = true;
   const local = JSON.parse(JSON.stringify(dbNoAuth()));
-  const wasDirty = isDirty();
+  const wasDirty = isDirty(), announce = wentOffline;
   sb.from('school_state').select('data').eq('id', 1).maybeSingle().then(({ data, error }) => {
+    syncBusy = false;
     if (error) return;
     cloudDocRef = true;
     if (data && data.data) { applyRemote(data.data); if (wasDirty) mergeOfflineWork(local); }
@@ -1999,11 +2012,13 @@ function resyncAfterOffline() {
     saveDB();
     subscribeRealtime();
     refreshAfterRemoteChange();
-    toast(wasDirty ? 'Back online. Your offline changes were synced.' : 'Back online.', 'success');
-  }).catch(() => {});
+    if (announce) { wentOffline = false; toast(wasDirty ? 'Back online. Your offline changes were synced.' : 'Back online.', 'success'); }
+  }).catch(() => { syncBusy = false; });
 }
-window.addEventListener('online', resyncAfterOffline);
-window.addEventListener('offline', () => { if (DB && DB.auth) refreshAfterRemoteChange(); });
+let netTimer = null;
+// A weak mobile signal flips online and offline many times: wait until it has stayed the same for a moment.
+window.addEventListener('online', () => { clearTimeout(netTimer); netTimer = setTimeout(() => { if (navigator.onLine) resyncAfterOffline(); }, 2500); });
+window.addEventListener('offline', () => { clearTimeout(netTimer); netTimer = setTimeout(() => { if (!navigator.onLine) { wentOffline = true; if (DB && DB.auth) refreshAfterRemoteChange(); } }, 4000); });
 function cloudKeepNewAccounts(remote) {
   if (!remote || !DB) return false;
   DB.removedIds = DB.removedIds || [];
@@ -2034,7 +2049,7 @@ function pushToCloud() {
     } catch (e) {}
     let admPw = ''; try { admPw = (DB.auth && DB.auth.role === 'admin' && sessionStorage.getItem('sj_adm')) || ''; } catch (e) {}
     const direct = () => sb.from('school_state').upsert({ id: 1, data: dbNoAuth() });
-    const fail = () => { markDirty(); toast('Could not sync to the cloud. Your changes are saved on this device and will sync when you are back online.', 'warning'); };
+    const fail = () => { markDirty(); wentOffline = true; if (Date.now() - (window.__failToastAt || 0) > 60000) { window.__failToastAt = Date.now(); toast('Could not sync to the cloud. Your changes are saved on this device and will sync when you are back online.', 'warning'); } };
     // Writes go through the state-write edge function (it protects names, photos and classes the teacher locked).
     // If the function is not reachable (not deployed yet), fall back to a direct write.
     sb.functions.invoke('state-write', { body: { data: dbNoAuth(), password: admPw } }).then(async ({ data, error }) => {
