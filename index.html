@@ -2219,6 +2219,11 @@ async function readXlsxBook(buf, opts) {
       byNum[row.getAttribute('r')] = r;
       rows.push(r); seq.push(r.some(x => x !== '') ? r : []);
     });
+    Array.from(sheetDoc.getElementsByTagName('mergeCell')).forEach(mc => {
+      const m = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(mc.getAttribute('ref') || ''); if (!m || m[1] !== m[3] || +m[4] <= +m[2]) return;
+      let ci = 0; for (const ch of m[1]) ci = ci * 26 + ch.charCodeAt(0) - 64; ci--;
+      const top = byNum[m[2]]; if (!top) return; (top.__sp = top.__sp || {})[ci] = +m[4] - +m[2] + 1;
+    });
     if (opts && opts.fillDown) Array.from(sheetDoc.getElementsByTagName('mergeCell')).forEach(mc => {
       const m = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(mc.getAttribute('ref') || ''); if (!m || m[1] !== m[3]) return;
       let ci = 0; for (const ch of m[1]) ci = ci * 26 + ch.charCodeAt(0) - 64; ci--;
@@ -3842,7 +3847,7 @@ function timesFromCells(cells, raw) {
 }
 // Reads a list (Subject, Teacher, Day, Start, End) or a timetable grid (times down the side, days across).
 function parseStudentSchedule(rows, myClass) {
-  rows = rows.map(r => Array.from(r || [], x => (x == null ? '' : String(x))));
+  rows = rows.map(r => { const o = Array.from(r || [], x => (x == null ? '' : String(x))); if (r && r.__sp) o.__sp = r.__sp; return o; });
   const res = { items: [], note: '', flat: false };
   const hi = rows.findIndex(r => r.some(c => /^subject/i.test(c.trim())));
   if (hi >= 0) {
@@ -3905,7 +3910,8 @@ function findGrid(rows) {
 const SECTION_ALIAS = { shakespeare: 'Acad', austen: 'TechPro' };
 // Class programs write 1:00 PM as 01:00. Times that jump back after 12:00 are afternoon times.
 function gridSlots(rows, g) {
-  const out = []; let offset = 0, prev = null;
+  const out = [], times = {}; let offset = 0, prev = null;
+  const fmt = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   rows.slice(g.gi + 1).forEach((r, idx) => {
     const tm = timesFromCells(r.slice(0, g.timeCols), true);
     if (!tm.length) return;
@@ -3915,8 +3921,16 @@ function gridSlots(rows, g) {
     let e = tm[1] ? minOf(tm[1]) : null;
     e = e === null ? s + 60 : e + offset;
     if (e <= s) e += 720;
-    const fmt = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-    g.groups.forEach(grp => grp.cols.forEach((hd, k) => { if (String(rows[g.gi + 1 + idx][hd.c] || '').trim()) out.push({ row: g.gi + 1 + idx, k, grp, start: fmt(s), end: fmt(e) }); }));
+    times[idx] = { s, e };
+  });
+  Object.keys(times).map(Number).forEach(idx => {
+    const t = times[idx], row = rows[g.gi + 1 + idx];
+    g.groups.forEach(grp => grp.cols.forEach((hd, k) => {
+      if (!String(row[hd.c] || '').trim()) return;
+      const span = (row.__sp && row.__sp[hd.c]) || 1; let e = t.e;
+      for (let q = 1; q < span; q++) if (times[idx + q]) e = times[idx + q].e;
+      out.push({ row: g.gi + 1 + idx, k, grp, start: fmt(t.s), end: fmt(e) });
+    }));
   });
   return out;
 }
@@ -13404,6 +13418,14 @@ html #screen-login #lr-forget:hover{color:#f2d98a!important}
 @media (prefers-reduced-motion:reduce){.sj-cal-grid.l,.sj-cal-grid.r,.sj-day,.sj-mp,.sj-tt-info,.sj-tt-c.now{animation:none!important}}
 html[data-calm="1"] .sj-cal-grid,html[data-calm="1"] .sj-day,html[data-calm="1"] .sj-tt-c.now{animation:none!important}
 @media (min-width:640px){.sj-tt{font-size:11px}.sj-tt-c b{font-size:calc(var(--fs,9.5)*1.25px)}.sj-tt-c i{font-size:10px}.sj-tt-c,.sj-tt-e{min-height:62px}.sj-d .n{font-size:15px}}
+#sched-card-t.sj-ttc{padding:16px 12px}
+.sj-mini{display:flex;gap:3px;font-style:normal;margin-top:auto}
+.sj-mini u{text-decoration:none;font-size:8.5px;font-weight:700;line-height:1;padding:2px 3px;border-radius:5px;color:#fff;background:var(--c)}
+.sj-cnt{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:9px}
+.sj-cnt small{flex:0 0 100%;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+.sj-none{font-size:12px;opacity:.65}
+.sj-open{margin-top:12px;appearance:none;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:600;color:#fff;background:linear-gradient(135deg,#922a3b,#651824);cursor:pointer}
+.sj-tt-info+.sj-tt-info{margin-top:8px}
 </style>
 <script id="sj-cal-js">
 (function(){
@@ -13428,51 +13450,102 @@ html[data-calm="1"] .sj-cal-grid,html[data-calm="1"] .sj-day,html[data-calm="1"]
   }
   let ttSel=null;
   const fsOf=s=>{const w=Math.max.apply(null,String(s||'').split(/\s+/).map(x=>x.length).concat([1]));return w>=15?6.1:w>=13?6.9:w>=11?7.9:w>=9?8.6:9.5};
+  const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+  /* attendance counts for one teacher period (all its classes) */
+  function tally(e){
+    const today=todayStr(), nowMin=minutesNow(), dn=DAY_NAMES[new Date().getDay()];
+    const z=()=>({present:0,late:0,cutting:0,absent:0,pending:0}), D=z(), A=z(); let ns=0, hasToday=false;
+    (e.classIds||[]).forEach(cid=>{
+      const roster=DB.students.filter(x=>x.classId===cid&&!x.dropped);
+      DB.sessions.filter(se=>se.classId===cid&&se.slotId===e.id).forEach(se=>{
+        const past=se.date<today||(se.date===today&&periodStatus(e,dn,nowMin)==='done'); ns++; const td=se.date===today; if(td) hasToday=true;
+        roster.forEach(st=>{ const l=activeLog(se.id,st.id); let k=l?l.status:(past?'absent':'pending'); if(!(k in A)) k='pending'; A[k]++; if(td) D[k]++; });
+      });
+    });
+    return {day:D,all:A,sessions:ns,hasToday};
+  }
+  function cnt(o){ return ['present','late','absent','cutting'].map(k=>neutral(LBL()[k]+' '+o[k],COL[k])).join(''); }
+  /* builds the weekly grid; a class that runs two hours spans two rows */
+  function build(items,opt){
+    const now=new Date(), todayName=DAY_NAMES[now.getDay()], nowMin=now.getHours()*60+now.getMinutes();
+    const wk=weekDates(), hasSat=items.some(it=>it.e.day==='Sat'), days=hasSat?DAYS.concat(['Sat']):DAYS.slice();
+    if(hasSat) wk.push(new Date(wk[0].getFullYear(),wk[0].getMonth(),wk[0].getDate()+5));
+    const ok=it=>minOf(it.e.start)!==null&&days.includes(it.e.day);
+    const timed=items.filter(ok), anytime=items.filter(it=>!ok(it));
+    const span=it=>{const s0=minOf(it.e.start); let e0=minOf(it.e.end); if(e0===null||e0<=s0) e0=s0+60; return [s0,e0];};
+    const set=new Set(); timed.forEach(it=>{const q=span(it); set.add(q[0]); set.add(q[1]);});
+    const bd=Array.from(set).sort((x,y)=>x-y), rows=[];
+    for(let i=0;i<bd.length-1;i++){
+      const s0=bd[i], e0=bd[i+1];
+      if(timed.some(it=>{const q=span(it);return q[0]<e0&&q[1]>s0;})) rows.push({type:'slot',s:s0,e:e0});
+      else if(e0-s0>=30){ const l=rows[rows.length-1]; if(l&&l.type==='break'&&l.e===s0) l.e=e0; else rows.push({type:'break',s:s0,e:e0}); }
+    }
+    const groups={}, occ={};
+    timed.forEach(it=>{
+      const q=span(it); let ra=-1, rb=-1;
+      rows.forEach((r,i)=>{ if(r.s<q[1]&&r.e>q[0]){ if(ra<0) ra=i; rb=i; } });
+      if(ra<0) return; const k=it.e.day+'|'+ra+'|'+rb;
+      (groups[k]=groups[k]||{its:[],dn:it.e.day,ra,rb,s:q[0],e:q[1]}).its.push(it);
+      for(let i=ra;i<=rb;i++) occ[it.e.day+'|'+i]=1;
+    });
+    const cells=[]; let html='<div class="sj-tt-wrap"><div class="sj-tt" style="--n:'+days.length+'"><div class="sj-tt-corner" style="grid-row:1;grid-column:1"></div>';
+    days.forEach((dn,i)=>{ html+='<div class="sj-tt-h'+(dn===todayName?' today':'')+'" style="grid-row:1;grid-column:'+(i+2)+'"><b>'+dn+'</b><small>'+wk[i].getDate()+'</small></div>'; });
+    rows.forEach((r,ri)=>{
+      const gr=ri+2;
+      if(r.type==='break'){ html+='<div class="sj-tt-break" style="grid-row:'+gr+'">'+T('BREAK','BREAK')+' · '+fmt12(hm(r.s))+' – '+fmt12(hm(r.e))+'</div>'; return; }
+      html+='<div class="sj-tt-t" style="grid-row:'+gr+';grid-column:1">'+fmt12(hm(r.s)).replace(' ','<br>')+'<i>'+fmt12(hm(r.e)).replace(' AM','').replace(' PM','')+'</i></div>';
+      days.forEach((dn,di)=>{ if(!occ[dn+'|'+ri]) html+='<div class="sj-tt-e'+(dn===todayName?' today':'')+'" style="grid-row:'+gr+';grid-column:'+(di+2)+'"></div>'; });
+    });
+    let nextMarked=false;
+    Object.values(groups).sort((x,y)=>x.s-y.s).forEach(g=>{
+      const it=g.its[0], isT=g.dn===todayName, st=isT?periodStatus(it.e,todayName,nowMin):'other';
+      let cls='sj-tt-c'+(isT?' today':'')+(st==='now'?' now':'');
+      if(isT&&st==='later'&&!nextMarked){ cls+=' next'; nextMarked=true; }
+      const idx=cells.push(g)-1; if(ttSel===idx) cls+=' sel';
+      const sub=opt.sub(g), mini=opt.mini?opt.mini(g,isT):'';
+      html+='<button type="button" class="'+cls+'" data-tt="'+idx+'" style="grid-row:'+(g.ra+2)+'/span '+(g.rb-g.ra+1)+';grid-column:'+(days.indexOf(g.dn)+2)+';--h:'+hueOf(it.e.subject)+';--fs:'+fsOf(it.e.subject)+'"><b>'+esc(it.e.subject||'')+'</b><i>'+esc(sub)+'</i>'+mini+'</button>';
+    });
+    html+='</div></div>';
+    let any=''; if(anytime.length) any='<p class="sj-tt-any"><b>'+T('Anytime','Kahit anong oras')+':</b> '+anytime.map(it=>esc(it.e.subject)+(it.e.day?' ('+it.e.day+')':'')).join(' · ')+'</p>';
+    return {html,any,cells,wk};
+  }
+  function mount(el,items,opt){
+    const bn=el.querySelector('.bg-indigo-600'), banner=bn?bn.innerHTML:(el.__banner||''); el.__banner=banner;
+    const now=new Date(), r=build(items,opt), range=r.wk[0].toLocaleDateString(lc(),{month:'short',day:'numeric'})+' – '+r.wk[4].toLocaleDateString(lc(),{month:'short',day:'numeric'});
+    el.classList.add('sj-ttc');
+    el.innerHTML='<div class="sj-tt-top"><div><h2>'+opt.title+'</h2><p>'+now.toLocaleDateString(lc(),{weekday:'long',month:'short',day:'numeric'})+' · '+T('Week of','Linggo ng')+' '+range+' · '+T('Term','Term')+' '+DB.settings.currentTerm+'</p></div></div>'+(banner?'<div class="sj-tt-banner">'+banner+'</div>':'')+r.html+r.any+'<div id="sj-tt-info"></div>';
+    el.__cells=r.cells; el.__opt=opt; el.__term=DB.settings.currentTerm;
+    if(ttSel!==null&&r.cells[ttSel]){ const inf=el.querySelector('#sj-tt-info'); inf.innerHTML=opt.info(r.cells[ttSel]); }
+    if(!el.__sjw){ el.__sjw=1; el.addEventListener('click',ev=>{
+      const b=ev.target.closest('[data-tt]'); if(!b) return; const g=el.__cells[+b.dataset.tt]; if(!g) return;
+      ttSel=+b.dataset.tt; el.querySelectorAll('.sj-tt-c.sel').forEach(x=>x.classList.remove('sel')); b.classList.add('sel');
+      el.querySelector('#sj-tt-info').innerHTML=el.__opt.info(g);
+    }); }
+  }
   function grid(){
     const el=document.getElementById('sched-card-s'); if(!el) return;
     const items=scheduleEntries(); if(!items||!items.length) return;
-    const bn=el.querySelector('.bg-indigo-600'), banner=bn?bn.innerHTML:'';
-    const now=new Date(), todayName=DAY_NAMES[now.getDay()], nowMin=now.getHours()*60+now.getMinutes();
-    const wk=weekDates();
-    const hasSat=items.some(it=>it.e.day==='Sat'); const days=hasSat?DAYS.concat(['Sat']):DAYS;
-    if(hasSat){ const s=new Date(wk[0].getFullYear(),wk[0].getMonth(),wk[0].getDate()+5); wk.push(s); }
-    const timed=items.filter(it=>minOf(it.e.start)!==null&&days.includes(it.e.day));
-    const anytime=items.filter(it=>!(minOf(it.e.start)!==null&&days.includes(it.e.day)));
-    const keys={}; timed.forEach(it=>{ const k=it.e.start+'|'+(it.e.end||''); (keys[k]=keys[k]||{start:it.e.start,end:it.e.end||'',s:minOf(it.e.start),e:minOf(it.e.end)}); });
-    const rows=Object.values(keys).sort((a,b)=>a.s-b.s);
-    const cells=[]; let html='<div class="sj-tt-wrap"><div class="sj-tt" style="--n:'+days.length+'"><div class="sj-tt-corner"></div>';
-    days.forEach((dn,i)=>{ html+='<div class="sj-tt-h'+(dn===todayName?' today':'')+'"><b>'+dn+'</b><small>'+wk[i].getDate()+'</small></div>'; });
-    let nextMarked=false;
-    rows.forEach((r,ri)=>{
-      const prev=rows[ri-1]; if(prev){ const pe=prev.e!==null?prev.e:prev.s+60; if(r.s-pe>=30) html+='<div class="sj-tt-break">'+T('BREAK','BREAK')+' · '+fmt12(pe>=0?pad(Math.floor(pe/60))+':'+pad(pe%60):'')+' – '+fmt12(r.start)+'</div>'; }
-      html+='<div class="sj-tt-t">'+fmt12(r.start).replace(' ','<br>')+(r.end?'<i>'+fmt12(r.end).replace(' AM','').replace(' PM','')+'</i>':'')+'</div>';
-      days.forEach(dn=>{
-        const here=timed.filter(it=>it.e.day===dn&&it.e.start===r.start&&(it.e.end||'')===r.end);
-        const isT=dn===todayName;
-        if(!here.length){ html+='<div class="sj-tt-e'+(isT?' today':'')+'"></div>'; return; }
-        const it=here[0]; const idx=cells.push({it,dn,r,extra:here.length-1})-1;
-        const st=isT?periodStatus(it.e,todayName,nowMin):'other';
-        let cls='sj-tt-c'+(isT?' today':'')+(st==='now'?' now':'');
-        if(isT&&st==='later'&&!nextMarked){ cls+=' next'; nextMarked=true; }
-        if(ttSel===idx) cls+=' sel';
-        html+='<button type="button" class="'+cls+'" data-tt="'+idx+'" style="--h:'+hueOf(it.e.subject)+';--fs:'+fsOf(it.e.subject)+'"><b>'+esc(it.e.subject||'')+'</b><i>'+esc(String(it.sub||'').split(' · ')[0])+'</i></button>';
-      });
-    });
-    html+='</div></div>';
-    const range=wk[0].toLocaleDateString(lc(),{month:'short',day:'numeric'})+' – '+wk[4].toLocaleDateString(lc(),{month:'short',day:'numeric'});
-    let any=''; if(anytime.length) any='<p class="sj-tt-any"><b>'+T('Anytime','Kahit anong oras')+':</b> '+anytime.map(it=>esc(it.e.subject)+(it.e.day?' ('+it.e.day+')':'')).join(' · ')+'</p>';
-    el.classList.add('sj-ttc'); if(el.parentNode&&el.parentNode.firstElementChild!==el) el.parentNode.insertBefore(el,el.parentNode.firstElementChild);
-    el.innerHTML='<div class="sj-tt-top"><div><h2>'+T('My timetable','Aking timetable')+'</h2><p>'+now.toLocaleDateString(lc(),{weekday:'long',month:'short',day:'numeric'})+' · '+T('Week of','Linggo ng')+' '+range+'</p></div></div>'+(banner?'<div class="sj-tt-banner">'+banner+'</div>':'')+html+any+'<div id="sj-tt-info"></div>';
-    el.__cells=cells;
-    if(!el.__sjw){ el.__sjw=1; el.addEventListener('click',ev=>{
-      const b=ev.target.closest('[data-tt]'); if(!b) return; const c=el.__cells[+b.dataset.tt]; if(!c) return;
-      ttSel=+b.dataset.tt; el.querySelectorAll('.sj-tt-c.sel').forEach(x=>x.classList.remove('sel')); b.classList.add('sel');
-      const e=c.it.e; const info=el.querySelector('#sj-tt-info');
-      info.innerHTML='<div class="sj-tt-info"><b>'+esc(e.subject||'')+'</b><span>'+esc(DAY_FULL[c.dn]||c.dn)+' · '+fmt12(e.start)+(e.end?' – '+fmt12(e.end):'')+'</span><span>'+esc(c.it.sub||'')+(c.extra?' · +'+c.extra+' more':'')+'</span></div>';
-    }); }
+    if(el.parentNode&&el.parentNode.firstElementChild!==el) el.parentNode.insertBefore(el,el.parentNode.firstElementChild);
+    mount(el,items,{title:T('My timetable','Aking timetable'),
+      sub:g=>String(g.its[0].sub||'').split(' · ')[0],
+      info:g=>{const it=g.its[0],e=it.e; return '<div class="sj-tt-info"><b>'+esc(e.subject||'')+'</b><span>'+esc(DAY_FULL[g.dn]||g.dn)+' · '+fmt12(e.start)+(e.end?' – '+fmt12(e.end):'')+'</span><span>'+esc(it.sub||'')+(g.its.length>1?' · +'+(g.its.length-1)+' more':'')+'</span></div>';}});
+  }
+  function tgrid(){
+    const el=document.getElementById('sched-card-t'); if(!el) return;
+    const items=scheduleEntries(); if(!items||!items.length) return;
+    mount(el,items,{title:T('My classes this week','Mga klase ko ngayong linggo'),
+      sub:g=>g.its.map(it=>it.sub).join(' + '),
+      mini:(g,isT)=>{ if(!isT) return ''; let D={present:0,late:0,absent:0,cutting:0,pending:0},has=false; g.its.forEach(it=>{const t=tally(it.e); if(t.hasToday){has=true; Object.keys(D).forEach(k=>D[k]+=t.day[k]);}}); if(!has) return ''; return '<em class="sj-mini"><u style="--c:'+COL.present+'">'+D.present+'</u><u style="--c:'+COL.late+'">'+D.late+'</u><u style="--c:'+COL.absent+'">'+D.absent+'</u><u style="--c:'+COL.cutting+'">'+D.cutting+'</u></em>'; },
+      info:g=>g.its.map(it=>{ const e=it.e, t=tally(e);
+        const today=t.hasToday?'<div class="sj-cnt"><small>'+T('Today','Ngayon')+'</small>'+cnt(t.day)+(t.day.pending?neutral(LBL().pending+' '+t.day.pending,COL.pending):'')+'</div>':'<div class="sj-cnt"><small>'+T('Today','Ngayon')+'</small><span class="sj-none">'+(g.dn===DAY_NAMES[new Date().getDay()]?T('No session yet','Wala pang session'):T('Not today','Hindi ngayon'))+'</span></div>';
+        const all=t.sessions?'<div class="sj-cnt"><small>'+T('All '+t.sessions+' sessions','Lahat ng '+t.sessions+' session')+'</small>'+cnt(t.all)+'</div>':'<div class="sj-cnt"><small>'+T('All sessions','Lahat ng session')+'</small><span class="sj-none">'+T('None yet','Wala pa')+'</span></div>';
+        return '<div class="sj-tt-info"><b>'+esc(e.subject||'')+'</b><span>'+esc(DAY_FULL[g.dn]||g.dn)+' · '+fmt12(e.start)+(e.end?' – '+fmt12(e.end):'')+'</span><span>'+esc(it.sub||'')+'</span>'+today+all+(it.pick?'<button type="button" class="sj-open" data-sched-pick="'+esc(it.pick)+'">'+T('Open class','Buksan ang klase')+'</button>':'')+'</div>'; }).join('')});
   }
   const _rs=renderScheduleCard;
-  window.renderScheduleCard=renderScheduleCard=function(){ _rs.apply(this,arguments); try{ if(DB.auth&&DB.auth.role==='student') grid(); }catch(e){ console.error(e); } };
+  window.renderScheduleCard=renderScheduleCard=function(){ _rs.apply(this,arguments); try{ const r=DB.auth&&DB.auth.role; if(r==='student') grid(); else if(r==='teacher') tgrid(); }catch(e){ console.error(e); } };
+  /* the schedule follows the term the admin sets */
+  let lastTerm=null;
+  setInterval(()=>{ try{ if(!DB||!DB.settings||!DB.auth) return; if(lastTerm!==null&&lastTerm!==DB.settings.currentTerm){ renderScheduleCard(); if(typeof renderMyAttendance==='function'&&DB.auth.role==='student') renderMyAttendance(); } lastTerm=DB.settings.currentTerm; }catch(e){} },2000);
 
   /* ---------- attendance calendar ---------- */
   const now0=new Date(); const S={y:now0.getFullYear(),m:now0.getMonth(),sel:null,pick:false,py:now0.getFullYear(),dir:''};
