@@ -13165,5 +13165,129 @@ html[data-calm="1"] #screen-start>*,html[data-calm="1"] #screen-login>*,html[dat
   document.body.insertBefore(d, document.body.firstChild);
 })();
 </script>
+<style id="sj-lux">
+/* ===== SJBHS lux layer: depth, glass, gradients, motion (append-only; safe to remove) ===== */
+:root{--sj-sh1:0 1px 2px rgba(60,20,28,.05),0 8px 22px -10px rgba(60,20,28,.16);--sj-sh2:0 2px 4px rgba(60,20,28,.06),0 22px 40px -18px rgba(60,20,28,.34);--sj-ease:cubic-bezier(.2,.8,.2,1)}
+/* canvas: soft maroon/gold glow behind content */
+#app main{background-image:radial-gradient(760px 380px at 100% -60px,rgba(123,30,43,.075),transparent 70%),radial-gradient(620px 340px at -8% 18%,rgba(201,162,39,.08),transparent 70%)}
+.dark #app main{background-image:radial-gradient(760px 380px at 100% -60px,rgba(217,128,140,.09),transparent 70%),radial-gradient(620px 340px at -8% 18%,rgba(201,162,39,.06),transparent 70%)}
+/* header: frosted glass */
+#app header{background-color:rgba(255,255,255,.82)!important;-webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);position:relative;z-index:30}
+.dark #app header{background-color:rgba(17,13,14,.78)!important}
+#app header img.app-seal,#app header img[class*="rounded-full"]{box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(201,162,39,.7),0 4px 10px -2px rgba(60,20,28,.35)}
+.dark #app header img.app-seal,.dark #app header img[class*="rounded-full"]{box-shadow:0 0 0 2px #1a1716,0 0 0 3.5px rgba(201,162,39,.6)}
+/* cards: layered shadow, softer corners, hairline tint */
+#app div.bg-white.rounded-xl,#app div.bg-white.rounded-2xl,#app div.bg-white.rounded-lg.p-4,#app a.bg-white.rounded-xl{border-radius:16px;border-color:rgba(123,30,43,.09);box-shadow:var(--sj-sh1)}
+.dark #app div.bg-white.rounded-xl,.dark #app div.bg-white.rounded-2xl,.dark #app div.bg-white.rounded-lg.p-4{border-color:rgba(255,255,255,.07);box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 12px 28px -14px rgba(0,0,0,.7)}
+@media (hover:hover){
+ #app a.bg-white.rounded-xl,#app button.bg-white.rounded-xl,#app .cn-lift{transition:transform .28s var(--sj-ease),box-shadow .28s var(--sj-ease),border-color .28s}
+ #app a.bg-white.rounded-xl:hover,#app button.bg-white.rounded-xl:hover{transform:translateY(-3px);box-shadow:var(--sj-sh2);border-color:rgba(123,30,43,.22)}
+}
+/* stat tiles: accent edge + tint, color follows the number */
+:where(#app div:has(>p[id^="stat-"]),#app div:has(>p.text-2xl.font-semibold)){--acc:#7b1e2b}
+#app div:has(>p[id^="stat-"]),#app div:has(>p.text-2xl.font-semibold){position:relative;overflow:hidden}
+#app div:has(>p.text-emerald-600),#app div:has(>p.text-emerald-500){--acc:#059669}
+#app div:has(>p.text-amber-600),#app div:has(>p.text-amber-500){--acc:#d97706}
+#app div:has(>p.text-rose-600),#app div:has(>p.text-red-600),#app div:has(>p.text-rose-500){--acc:#e11d48}
+#app div:has(>p[id^="stat-"])::before,#app div:has(>p.text-2xl.font-semibold)::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--acc)}
+#app div:has(>p[id^="stat-"]),#app div:has(>p.text-2xl.font-semibold){background-image:linear-gradient(135deg,color-mix(in srgb,var(--acc) 9%,transparent),transparent 62%)}
+#app p[id^="stat-"]{font-size:1.75rem;line-height:1.1;letter-spacing:-.02em}
+#app .grid-cols-4>div{--acc:#64748b;border-radius:14px;border-color:transparent!important;background-image:linear-gradient(160deg,color-mix(in srgb,var(--acc) 12%,transparent),transparent 72%);box-shadow:var(--sj-sh1);transition:transform .25s var(--sj-ease)}
+#app .grid-cols-4>div:has([class*="text-emerald-6"]){--acc:#059669}#app .grid-cols-4>div:has([class*="text-amber-6"]){--acc:#d97706}#app .grid-cols-4>div:has([class*="text-rose-6"]){--acc:#e11d48}
+@media (hover:hover){#app .grid-cols-4>div:hover{transform:translateY(-2px)}}
+/* buttons: no more flat black; rich maroon with gold edge light */
+#app section:not([data-view="counseling"]) :is(button,a).bg-slate-900:not(.nav-btn),#app section:not([data-view="counseling"]) :is(button,a).bg-indigo-600,#app section:not([data-view="counseling"]) :is(button,a).bg-teal-600,#screen-login form button[type="submit"].bg-indigo-600{background-image:linear-gradient(180deg,#922a3b 0%,#7b1e2b 55%,#651824 100%)!important;background-color:#7b1e2b!important;color:#fff!important;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 0 rgba(201,162,39,.55),0 10px 18px -8px rgba(123,30,43,.6);transition:transform .18s var(--sj-ease),box-shadow .25s,filter .25s}
+#app section:not([data-view="counseling"]) :is(button,a).bg-slate-900:hover,#app section:not([data-view="counseling"]) :is(button,a).bg-indigo-600:hover{filter:brightness(1.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 0 rgba(201,162,39,.7),0 14px 22px -8px rgba(123,30,43,.7)}
+#app section :is(button,a).bg-slate-900:active,#app section :is(button,a).bg-indigo-600:active{transform:translateY(1px) scale(.985)}
+/* inputs: warm focus glow */
+#app :is(input:not([type=checkbox]):not([type=radio]),select,textarea){transition:border-color .2s,box-shadow .25s,background-color .2s}
+#app :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{outline:0;border-color:#a8364a;box-shadow:0 0 0 4px rgba(168,54,74,.14)}
+/* section titles get a gold tick */
+#app .view-section h2{position:relative;padding-left:14px}
+#app .view-section h2::before{content:"";position:absolute;left:0;top:.18em;bottom:.18em;width:4px;border-radius:3px;background:linear-gradient(180deg,#e8c46a,#c9a227)}
+/* sidebar polish */
+#app aside{background-image:linear-gradient(180deg,rgba(123,30,43,.045),transparent 220px)}
+.nav-btn{transition:background-color .2s,transform .2s var(--sj-ease),color .2s}
+@media (hover:hover){.nav-btn:hover{transform:translateX(3px)}}
+/* help fab: gentle attention pulse */
+#help-fab{box-shadow:0 10px 22px -8px rgba(225,29,72,.7);animation:sjFab 3.2s ease-in-out infinite}
+@keyframes sjFab{0%,100%{box-shadow:0 10px 22px -8px rgba(225,29,72,.7),0 0 0 0 rgba(225,29,72,.35)}60%{box-shadow:0 10px 22px -8px rgba(225,29,72,.7),0 0 0 12px rgba(225,29,72,0)}}
+/* skeleton shimmer helper */
+.sj-shine{position:relative;overflow:hidden}
+.sj-shine::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);animation:sjSweep 2.6s var(--sj-ease) infinite}
+/* ===== login / sign up: living background + glow ===== */
+.auth-bg::before{content:"";position:absolute;inset:-25%;z-index:1;mix-blend-mode:screen;background:radial-gradient(circle at 18% 28%,rgba(242,217,138,.24),transparent 26%),radial-gradient(circle at 82% 18%,rgba(255,255,255,.13),transparent 22%),radial-gradient(circle at 70% 84%,rgba(201,162,39,.18),transparent 28%);animation:sjOrbs 22s ease-in-out infinite alternate}
+@keyframes sjOrbs{0%{transform:translate3d(-3%,2%,0) scale(1)}100%{transform:translate3d(4%,-3%,0) scale(1.12)}}
+.auth-bg b.sj-dust{position:absolute;z-index:2;bottom:-12px;border-radius:50%;background:radial-gradient(circle,#fff6cf 0%,rgba(242,217,138,.8) 40%,transparent 70%);opacity:0;animation:sjDust linear infinite;will-change:transform,opacity}
+@keyframes sjDust{0%{transform:translate3d(0,0,0) scale(.6);opacity:0}12%{opacity:.9}85%{opacity:.5}100%{transform:translate3d(var(--dx,20px),-105vh,0) scale(1.15);opacity:0}}
+#screen-login .w-full.max-w-md,#screen-start .w-full.max-w-md,#screen-start>div>div{animation:sjCardIn .85s cubic-bezier(.2,.9,.25,1.08) both}
+@keyframes sjCardIn{from{opacity:0;transform:translateY(26px) scale(.965)}to{opacity:1;transform:none}}
+/* hero: light sweep across the school photo, floating seal with halo */
+#screen-login .rounded-t-2xl.overflow-hidden.relative::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.2) 50%,transparent 62%);transform:translateX(-130%);animation:sjSweep 6s 1.4s var(--sj-ease) infinite}
+@keyframes sjSweep{0%{transform:translateX(-130%)}35%,100%{transform:translateX(130%)}}
+#login-seal{animation:sjHalo 3.4s ease-in-out infinite,sjBob 6s ease-in-out infinite}
+@keyframes sjHalo{0%,100%{box-shadow:0 0 0 3px rgba(242,217,138,.55),0 0 0 0 rgba(242,217,138,.5)}55%{box-shadow:0 0 0 3px rgba(242,217,138,.55),0 0 0 15px rgba(242,217,138,0)}}
+@keyframes sjBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#login-school-name{background:linear-gradient(100deg,#fff 20%,#f6df9a 45%,#fff 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sjTitle 7s ease-in-out infinite}
+@keyframes sjTitle{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+/* primary auth buttons: slow gold shimmer */
+#screen-login form button[type="submit"],#screen-start [id^="start-step"] button:not([data-lang]):last-of-type{position:relative;overflow:hidden}
+#screen-login form button[type="submit"]::before{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);animation:sjBtn 4.2s 1s ease-in-out infinite;pointer-events:none}
+@keyframes sjBtn{0%{left:-60%}38%,100%{left:130%}}
+#screen-login form button[type="submit"]:hover{transform:translateY(-2px);box-shadow:0 16px 26px -12px rgba(201,162,39,.75)}
+/* inputs: gold glow on focus */
+#screen-login .bg-white.rounded-xl input:not([type=checkbox]):focus{box-shadow:0 0 0 4px rgba(242,217,138,.2),0 0 22px -4px rgba(242,217,138,.55)!important;border-color:rgba(242,217,138,.9)!important;transition:box-shadow .3s,border-color .3s}
+/* success: gold flash when a field validates */
+@keyframes sjPop{0%{transform:scale(.96)}60%{transform:scale(1.015)}100%{transform:scale(1)}}
+#screen-login input.sj-ok{animation:sjPop .35s var(--sj-ease)}
+/* error shake */
+@keyframes sjShake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
+.sj-shake{animation:sjShake .45s both}
+/* login -> app: warm reveal */
+@keyframes sjAppIn{from{opacity:0;transform:scale(1.012);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+#app.sj-enter{animation:sjAppIn .7s var(--sj-ease) both}
+@media (prefers-reduced-motion:reduce),(max-width:0px){.auth-bg::before,.auth-bg b.sj-dust,#login-seal,#login-school-name,#screen-login form button[type="submit"]::before,.sj-shine::after,#help-fab,#app.sj-enter,#screen-login .w-full.max-w-md{animation:none!important}.auth-bg b.sj-dust{display:none}#login-school-name{-webkit-text-fill-color:#fff;background:none}}
+html[data-calm="1"] .auth-bg::before,html[data-calm="1"] .auth-bg b.sj-dust,html[data-calm="1"] #login-seal,html[data-calm="1"] #login-school-name,html[data-calm="1"] #screen-login form button[type="submit"]::before,html[data-calm="1"] #help-fab{animation:none!important}
+html[data-calm="1"] .auth-bg b.sj-dust{display:none}
+</style>
+<script id="sj-lux-js">
+(function(){
+  var calm=function(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.calm==='1'}catch(e){return false}};
+  /* gold dust over the auth background */
+  function dust(){
+    var bg=document.querySelector('.auth-bg'); if(!bg||bg.querySelector('b.sj-dust')||calm())return;
+    var n=window.innerWidth<600?12:22;
+    for(var i=0;i<n;i++){var b=document.createElement('b');b.className='sj-dust';var s=2+Math.random()*4;
+      b.style.cssText='left:'+(Math.random()*100)+'%;width:'+s+'px;height:'+s+'px;animation-duration:'+(11+Math.random()*14)+'s;animation-delay:-'+(Math.random()*20)+'s;--dx:'+((Math.random()*60-30)|0)+'px';
+      bg.appendChild(b);}
+  }
+  if(document.readyState!=='loading')dust();else document.addEventListener('DOMContentLoaded',dust);
+  /* count-up on numbers (stat tiles) */
+  var seen=new WeakMap();
+  function cu(el){
+    if(calm()||el.__sjc)return;
+    var t=(el.textContent||'').trim(),m=t.match(/^(-?\d+(?:\.\d+)?)(%?)$/); if(!m)return;
+    var to=parseFloat(m[1]),suf=m[2],dec=(m[1].split('.')[1]||'').length;
+    if(seen.get(el)===t)return; seen.set(el,t);
+    if(!(Math.abs(to)>0))return;
+    var from=0,t0=null,dur=Math.min(900,400+Math.abs(to)*4);el.__sjc=1;
+    function step(ts){if(t0===null)t0=ts;var p=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-p,3),v=from+(to-from)*e;
+      el.textContent=(dec?v.toFixed(dec):Math.round(v))+suf;
+      if(p<1)requestAnimationFrame(step);else{el.textContent=t;el.__sjc=0;}}
+    requestAnimationFrame(step);
+  }
+  function scan(root){(root||document).querySelectorAll('p[id^="stat-"],[id^="stat-"].tabular-nums').forEach(cu)}
+  var mo=new MutationObserver(function(ms){ms.forEach(function(m){var n=m.target.nodeType===3?m.target.parentElement:m.target;if(n&&n.id&&/^stat-/.test(n.id)&&!n.__sjc)cu(n)})});
+  function arm(){document.querySelectorAll('[id^="stat-"]').forEach(function(el){mo.observe(el,{childList:true,characterData:true,subtree:true})});}
+  arm();setTimeout(function(){arm();scan()},1200);
+  /* shake auth form on error toast / invalid submit */
+  document.addEventListener('invalid',function(e){var c=e.target.closest&&e.target.closest('.bg-white.rounded-xl');if(c){c.classList.remove('sj-shake');void c.offsetWidth;c.classList.add('sj-shake');setTimeout(function(){c.classList.remove('sj-shake')},500)}},true);
+  /* warm reveal when the app appears after login */
+  var app=document.getElementById('app');
+  if(app){var was=app.offsetParent!==null||getComputedStyle(app).display!=='none';
+    new MutationObserver(function(){var vis=getComputedStyle(app).display!=='none';if(vis&&!was&&!calm()){app.classList.remove('sj-enter');void app.offsetWidth;app.classList.add('sj-enter');setTimeout(function(){app.classList.remove('sj-enter');scan()},900)}was=vis}).observe(app,{attributes:true,attributeFilter:['style','class']});}
+})();
+</script>
+
 </body>
 </html>
