@@ -2025,7 +2025,12 @@ function pushToCloud() {
     // Never wipe accounts that other devices created after this device last loaded: read the cloud copy and keep what is missing here.
     try {
       const cur = await sb.from('school_state').select('data').eq('id', 1).maybeSingle();
-      if (cur && cur.data && cur.data.data && cloudKeepNewAccounts(cur.data.data)) { try { localStorage.setItem(DB_KEY, JSON.stringify(dbNoAuth())); } catch (e) {} }
+      if (cur && cur.data && cur.data.data) {
+        const cs = cur.data.data.settings || {};
+        // The term the admin chose is newer than this device's copy: keep it, so an old copy never sets the term back.
+        if ((cs.termAt || 0) > (DB.settings.termAt || 0)) { DB.settings.currentTerm = Number(cs.currentTerm) || DB.settings.currentTerm; DB.settings.schoolYear = cs.schoolYear || DB.settings.schoolYear; DB.settings.termAt = cs.termAt; setTimeout(() => { try { refreshAfterRemoteChange(); } catch (e) {} }, 0); }
+        if (cloudKeepNewAccounts(cur.data.data) || (cs.termAt || 0) > 0) { try { localStorage.setItem(DB_KEY, JSON.stringify(dbNoAuth())); } catch (e) {} }
+      }
     } catch (e) {}
     let admPw = ''; try { admPw = (DB.auth && DB.auth.role === 'admin' && sessionStorage.getItem('sj_adm')) || ''; } catch (e) {}
     const direct = () => sb.from('school_state').upsert({ id: 1, data: dbNoAuth() });
@@ -4486,7 +4491,7 @@ function renderSettings() {
   if (isTeacher) renderTeacherProfile();
 }
 document.getElementById('set-save-term').addEventListener('click', () => {
-  DB.settings.currentTerm = Number(document.getElementById('set-term').value) || 2;
+  DB.settings.currentTerm = Number(document.getElementById('set-term').value) || 2; DB.settings.termAt = Date.now();
   DB.settings.schoolYear = document.getElementById('set-year').value.trim() || '2025-2026';
   saveDB(); toast('Term saved. Now Term ' + DB.settings.currentTerm + ', SY ' + DB.settings.schoolYear + '.', 'success');
 });
@@ -11081,7 +11086,7 @@ document.addEventListener('click', ev => {
   let b;
   if ((b = g('[data-ad-tab]'))) { if (b.dataset.adTab === 'upload' && adTab !== 'upload' && !adPending) adAsked = false; adTab = b.dataset.adTab; renderAdminSchedule(); return; }
   if ((b = g('[data-ad-pick]'))) {
-    const n = Number(b.dataset.adPick) || 2; DB.settings.currentTerm = n; adAsked = true;
+    const n = Number(b.dataset.adPick) || 2; DB.settings.currentTerm = n; DB.settings.termAt = Date.now(); adAsked = true;
     saveDB(); renderAdminView(); toast('Now Term ' + n + '. Teachers and students see it right away.', 'success'); return;
   }
   if (g('#ad-template')) {
@@ -11093,7 +11098,7 @@ document.addEventListener('click', ev => {
   if (g('#ad-t-add')) { adEditor('', '', {}); return; }
   if (g('#ad-s-add')) { adEditor('', '', { classIds: adSel.section ? [adSel.section] : [] }); return; }
   if (g('#ad-term-save')) {
-    DB.settings.currentTerm = Number(document.getElementById('ad-term').value) || 2;
+    DB.settings.currentTerm = Number(document.getElementById('ad-term').value) || 2; DB.settings.termAt = Date.now();
     DB.settings.schoolYear = document.getElementById('ad-year').value.trim() || DB.settings.schoolYear || '2025-2026';
     saveDB(); renderAdminView();
     toast('Now Term ' + DB.settings.currentTerm + ', SY ' + DB.settings.schoolYear + '. Grade 11 and 12 follow it. Grades 7 to 10 keep the same schedule.', 'success'); return;
@@ -13426,6 +13431,12 @@ html[data-calm="1"] .sj-cal-grid,html[data-calm="1"] .sj-day,html[data-calm="1"]
 .sj-none{font-size:12px;opacity:.65}
 .sj-open{margin-top:12px;appearance:none;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:600;color:#fff;background:linear-gradient(135deg,#922a3b,#651824);cursor:pointer}
 .sj-tt-info+.sj-tt-info{margin-top:8px}
+#sj-live-tt{margin:10px 0 4px}
+.sj-lv-bar{display:inline-flex;padding:3px;border-radius:12px;background:#f3ecea;gap:2px}.dark .sj-lv-bar{background:#241b1d}
+.sj-lv-bar button{appearance:none;border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:9px;color:#6e6866;cursor:pointer}
+.sj-lv-bar button.on{background:#7b1e2b;color:#fff;box-shadow:0 4px 10px -4px rgba(123,30,43,.7)}
+.sj-lv-pick{margin:10px 0}.sj-lv-pick select{width:100%;border-radius:10px;border:1px solid rgba(123,30,43,.25);background:transparent;color:inherit;font:inherit;font-size:14px;padding:9px 10px}
+#sj-lv-grid .sj-ttc{padding:0}
 </style>
 <script id="sj-cal-js">
 (function(){
@@ -13530,17 +13541,59 @@ html[data-calm="1"] .sj-cal-grid,html[data-calm="1"] .sj-day,html[data-calm="1"]
       sub:g=>String(g.its[0].sub||'').split(' · ')[0],
       info:g=>{const it=g.its[0],e=it.e; return '<div class="sj-tt-info"><b>'+esc(e.subject||'')+'</b><span>'+esc(DAY_FULL[g.dn]||g.dn)+' · '+fmt12(e.start)+(e.end?' – '+fmt12(e.end):'')+'</span><span>'+esc(it.sub||'')+(g.its.length>1?' · +'+(g.its.length-1)+' more':'')+'</span></div>';}});
   }
-  function tgrid(){
-    const el=document.getElementById('sched-card-t'); if(!el) return;
-    const items=scheduleEntries(); if(!items||!items.length) return;
-    mount(el,items,{title:T('My classes this week','Mga klase ko ngayong linggo'),
-      sub:g=>g.its.map(it=>it.sub).join(' + '),
+  function tOpt(title,subFn){
+    return {title,
+      sub:g=>subFn?subFn(g):g.its.map(it=>it.sub).join(' + '),
       mini:(g,isT)=>{ if(!isT) return ''; let D={present:0,late:0,absent:0,cutting:0,pending:0},has=false; g.its.forEach(it=>{const t=tally(it.e); if(t.hasToday){has=true; Object.keys(D).forEach(k=>D[k]+=t.day[k]);}}); if(!has) return ''; return '<em class="sj-mini"><u style="--c:'+COL.present+'">'+D.present+'</u><u style="--c:'+COL.late+'">'+D.late+'</u><u style="--c:'+COL.absent+'">'+D.absent+'</u><u style="--c:'+COL.cutting+'">'+D.cutting+'</u></em>'; },
       info:g=>g.its.map(it=>{ const e=it.e, t=tally(e);
         const today=t.hasToday?'<div class="sj-cnt"><small>'+T('Today','Ngayon')+'</small>'+cnt(t.day)+(t.day.pending?neutral(LBL().pending+' '+t.day.pending,COL.pending):'')+'</div>':'<div class="sj-cnt"><small>'+T('Today','Ngayon')+'</small><span class="sj-none">'+(g.dn===DAY_NAMES[new Date().getDay()]?T('No session yet','Wala pang session'):T('Not today','Hindi ngayon'))+'</span></div>';
         const all=t.sessions?'<div class="sj-cnt"><small>'+T('All '+t.sessions+' sessions','Lahat ng '+t.sessions+' session')+'</small>'+cnt(t.all)+'</div>':'<div class="sj-cnt"><small>'+T('All sessions','Lahat ng session')+'</small><span class="sj-none">'+T('None yet','Wala pa')+'</span></div>';
-        return '<div class="sj-tt-info"><b>'+esc(e.subject||'')+'</b><span>'+esc(DAY_FULL[g.dn]||g.dn)+' · '+fmt12(e.start)+(e.end?' – '+fmt12(e.end):'')+'</span><span>'+esc(it.sub||'')+'</span>'+today+all+(it.pick?'<button type="button" class="sj-open" data-sched-pick="'+esc(it.pick)+'">'+T('Open class','Buksan ang klase')+'</button>':'')+'</div>'; }).join('')});
+        return '<div class="sj-tt-info"><b>'+esc(e.subject||'')+'</b><span>'+esc(DAY_FULL[g.dn]||g.dn)+' · '+fmt12(e.start)+(e.end?' – '+fmt12(e.end):'')+'</span><span>'+esc(it.sub||'')+'</span>'+today+all+(it.pick?'<button type="button" class="sj-open" data-sched-pick="'+esc(it.pick)+'">'+T('Open class','Buksan ang klase')+'</button>':'')+'</div>'; }).join('')};
   }
+  function tgrid(){
+    const el=document.getElementById('sched-card-t'); if(!el) return;
+    const items=scheduleEntries(); if(!items||!items.length) return;
+    mount(el,items,tOpt(T('My classes this week','Mga klase ko ngayong linggo')));
+  }
+  /* ---------- admin: live board gets a timetable view ---------- */
+  let lvMode='now', lvPick='';
+  function lvItems(){
+    const ids=lvPick.split(':'), kind=ids[0], id=ids.slice(1).join(':');
+    if(kind==='c'){
+      const out=[]; adAllTeachers().forEach(t=>(t.schedule||[]).forEach(e=>{ if(!e.coverOf&&termOk(e)&&entryHasClass(e,id)) out.push({e,sub:t.name,pick:''}); })); return {items:out,title:classLabel(id)};
+    }
+    const t=adAllTeachers().find(x=>x.id===id); if(!t) return {items:[],title:''};
+    return {items:(t.schedule||[]).filter(e=>!e.coverOf&&termOk(e)).map(e=>({e,sub:(e.classIds||[]).filter(c=>DB.classes.some(k=>k.id===c)).map(classLabel).join(' + '),pick:''})).filter(it=>it.sub),title:t.name};
+  }
+  function lvDraw(){
+    const card=document.getElementById('live-board-card'); if(!card) return;
+    let box=document.getElementById('sj-live-tt');
+    if(!box){
+      box=document.createElement('div'); box.id='sj-live-tt';
+      box.innerHTML='<div class="sj-lv-bar"><button type="button" data-lv="now">'+T('Right now','Ngayon')+'</button><button type="button" data-lv="tt">'+T('Timetable','Timetable')+'</button></div><div class="sj-lv-pick"><select id="sj-lv-sel" aria-label="Teacher or section"></select></div><div id="sj-lv-grid"></div>';
+      const head=card.firstElementChild; head.parentNode.insertBefore(box,head.nextSibling);
+      box.addEventListener('click',ev=>{ const b=ev.target.closest('[data-lv]'); if(!b) return; lvMode=b.dataset.lv; ttSel=null; lvDraw(); });
+      box.querySelector('select').addEventListener('change',e=>{ lvPick=e.target.value; ttSel=null; lvDraw(); });
+    }
+    const sel=box.querySelector('select');
+    const ts=adAllTeachers().filter(t=>(t.schedule||[]).length).sort((x,y)=>(x.name||'').localeCompare(y.name||''));
+    const sig=ts.length+'|'+DB.classes.length;
+    if(sel.__sig!==sig){
+      sel.innerHTML='<optgroup label="'+T('Teachers','Mga guro')+'">'+ts.map(t=>'<option value="t:'+esc(t.id)+'">'+esc(t.name)+'</option>').join('')+'</optgroup><optgroup label="'+T('Sections','Mga seksyon')+'">'+DB.classes.slice().sort((x,y)=>classLabel(x.id).localeCompare(classLabel(y.id),undefined,{numeric:true})).map(c=>'<option value="c:'+esc(c.id)+'">'+esc(classLabel(c.id))+'</option>').join('')+'</optgroup>'; sel.__sig=sig;
+    }
+    if(!lvPick||![...sel.options].some(o=>o.value===lvPick)) lvPick=(sel.options[0]||{}).value||'';
+    sel.value=lvPick;
+    box.querySelectorAll('[data-lv]').forEach(b=>b.classList.toggle('on',b.dataset.lv===lvMode));
+    box.querySelector('.sj-lv-pick').style.display=lvMode==='tt'?'':'none';
+    ['live-summary','live-search','live-list','live-note'].forEach(i=>{ const n=document.getElementById(i); if(n) n.style.display=lvMode==='tt'?'none':''; });
+    const g=box.querySelector('#sj-lv-grid'); g.style.display=lvMode==='tt'?'':'none';
+    if(lvMode!=='tt') return;
+    const r=lvItems(); if(!g.__card){ g.__card=document.createElement('div'); g.__card.className='sj-ttc'; g.appendChild(g.__card); }
+    if(!r.items.length){ g.__card.innerHTML='<p class="sj-tt-any">'+T('No classes saved for this one in Term ','Walang naka-save na klase para dito sa Term ')+DB.settings.currentTerm+'.</p>'; return; }
+    g.__card.__banner='';
+    mount(g.__card,r.items,tOpt(r.title,lvPick[0]==='c'?(gr=>gr.its.map(it=>it.sub).join(' + ')):null));
+  }
+  setInterval(()=>{ try{ if(DB&&DB.auth&&DB.auth.role==='admin'&&document.getElementById('live-board-card')&&document.getElementById('ad-p-live')&&document.getElementById('ad-p-live').offsetParent!==null) lvDraw(); }catch(e){} },1500);
   const _rs=renderScheduleCard;
   window.renderScheduleCard=renderScheduleCard=function(){ _rs.apply(this,arguments); try{ const r=DB.auth&&DB.auth.role; if(r==='student') grid(); else if(r==='teacher') tgrid(); }catch(e){ console.error(e); } };
   /* the schedule follows the term the admin sets */
