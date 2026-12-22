@@ -1,9 +1,8 @@
 /* SJBHS Portal service worker: network-first so updates show right away; the app shell and libraries are kept for offline use. */
-const CACHE = 'attendly-v104';
-const SHELL = ['./', './index.html'];
+const CACHE = 'attendly-v105';
+const SHELL = ['./', './index.html', './tailwind.css?v=1'];
 // Libraries the page needs. They are saved on install so the portal still has its styling, icons and scanner in airplane mode.
 const LIBS = [
-  'https://cdn.tailwindcss.com',
   'https://cdn.jsdelivr.net/npm/lucide@0.453.0/dist/umd/lucide.min.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
