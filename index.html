@@ -2785,7 +2785,7 @@ function renderSessionQR(classId, slotId) {
   const container = document.getElementById('session-qr');
   if (container.dataset.payload !== payload || !container.firstChild) {
     container.innerHTML = '';
-    new QRCode(container, { text: payload, width: 176, height: 176, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    new QRCode(container, { text: attLink(payload), width: 208, height: 208, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
     container.dataset.payload = payload;
   }
   document.getElementById('session-code').textContent = session.sessionKey.slice(-6).toUpperCase();
@@ -2812,7 +2812,7 @@ function drawFullQr() {
   ['qr-full-title', 'qr-full-sub', 'qr-full-code', 'qr-full-hint'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = fill ? 'none' : ''; });
   const ctl = document.getElementById('qr-full-ctl'); if (ctl) { ctl.style.position = fill ? 'fixed' : ''; ctl.style.top = fill ? '8px' : ''; ctl.style.right = fill ? '8px' : ''; ctl.style.opacity = fill ? '.55' : ''; ctl.style.margin = fill ? '0' : ''; }
   // Level L keeps the squares as big as possible so the code scans from across the room.
-  new QRCode(box, { text: ['ATTENDLY', 'SESSION', curPeriod.classId, session.date, session.sessionKey, session.id, (session.subject || '').replace(/\|/g, ' '), session.startTime || '', session.slotId || '', ((session.slotId && findSlot(session.slotId) ? findSlot(session.slotId).entry.classIds : null) || []).join(',')].join('|'), width: size, height: size, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.L });
+  new QRCode(box, { text: attLink(['ATTENDLY', 'SESSION', curPeriod.classId, session.date, session.sessionKey, session.id, (session.subject || '').replace(/\|/g, ' '), session.startTime || '', session.slotId || '', ((session.slotId && findSlot(session.slotId) ? findSlot(session.slotId).entry.classIds : null) || []).join(',')].join('|')), width: size, height: size, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.L });
   document.getElementById('qr-full-title').textContent = session.subject || 'Attendance';
   document.getElementById('qr-full-sub').textContent = classLabel(curPeriod.classId);
   document.getElementById('qr-full-code').textContent = session.sessionKey.slice(-6).toUpperCase();
@@ -3579,7 +3579,15 @@ function stopCheckinScanner() {
 document.getElementById('checkin-start').addEventListener('click', startCheckinScanner);
 document.getElementById('checkin-stop').addEventListener('click', stopCheckinScanner);
 
+// The teacher's QR is a link, so the phone's own camera can open the portal and check the student in.
+function attLink(payload) { return location.origin + location.pathname.replace(/index\.html$/, '') + '?att=' + encodeURIComponent(payload); }
+function attUnwrap(t) {
+  t = String(t || '').trim();
+  if (!/^https?:\/\//i.test(t)) return t;
+  try { const u = new URL(t); return u.searchParams.get('att') || t; } catch (e) { return t; }
+}
 function handleStudentScan(decodedText) {
+  decodedText = attUnwrap(decodedText);
   if (isDuplicateScan('student', decodedText)) return;
   const parts = decodedText.split('|');
   if (parts[0] !== 'ATTENDLY' || parts[1] !== 'SESSION') { toast('This is not a valid session code.', 'error'); beep(220, 200); return; }
@@ -13708,5 +13716,32 @@ html[data-calm="1"] .sj-cal-grid,html[data-calm="1"] .sj-day,html[data-calm="1"]
 })();
 </script>
 
+
+<script id="sj-att-link">
+(function () {
+  var KEY = 'sj_pending_att';
+  try {
+    var q = new URLSearchParams(location.search), a = q.get('att');
+    if (a) { localStorage.setItem(KEY, JSON.stringify({ p: a, t: Date.now() })); q.delete('att'); var rest = q.toString(); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash); }
+  } catch (e) {}
+  function take() { try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Date.now() - v.t < 20 * 60 * 1000) return v.p; } catch (e) {} return null; }
+  function clear() { try { localStorage.removeItem(KEY); } catch (e) {} }
+  function run() {
+    try {
+      if (!DB || !DB.auth) return;
+      var p = take(); if (!p) return;
+      clear();
+      if (DB.auth.role !== 'student') { toast('This QR is for students. Open it on the student account.', 'warning'); return; }
+      if (typeof goToView === 'function') goToView('attendance');
+      setTimeout(function () { handleStudentScan(p); }, 400);
+    } catch (e) { console.error(e); }
+  }
+  var _sa = window.showApp;
+  if (typeof _sa === 'function') { window.showApp = showApp = function () { var r = _sa.apply(this, arguments); setTimeout(run, 900); return r; }; }
+  setTimeout(run, 2500);
+  // Not signed in yet: tell the student what to do. The check-in happens right after they sign in.
+  setTimeout(function () { try { if (take() && (!DB || !DB.auth)) toast('Sign in as a student and your attendance will be checked in automatically.', 'info', 7000); } catch (e) {} }, 2200);
+})();
+</script>
 </body>
 </html>
