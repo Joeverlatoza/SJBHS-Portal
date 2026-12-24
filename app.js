@@ -2550,7 +2550,7 @@ function renderStudentTable() {
   document.getElementById('student-table-empty').classList.toggle('hidden', rows.length > 0);
   body.innerHTML = rows.map(s => '<tr><td class="py-2.5">' + escapeHtml(s.name) + '</td><td class="py-2.5 text-slate-500 dark:text-slate-400">' + escapeHtml(s.studentId) +
     '</td><td class="py-2.5 text-slate-500 dark:text-slate-400">' + escapeHtml(s.section || '—') + '</td>' +
-    '<td class="py-2.5 text-right"><button data-edit-student="' + s.id + '" class="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
+    '<td class="py-2.5 text-right whitespace-nowrap"><button type="button" data-idcard="' + s.id + '" title="ID card" class="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="id-card" class="w-3.5 h-3.5"></i></button><button data-edit-student="' + s.id + '" class="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
     '<button data-delete-student="' + s.id + '" class="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>').join('');
   body.querySelectorAll('[data-edit-student]').forEach(btn => btn.addEventListener('click', () => openStudentModal(btn.dataset.editStudent)));
   body.querySelectorAll('[data-delete-student]').forEach(btn => btn.addEventListener('click', () => {
@@ -2627,10 +2627,10 @@ document.getElementById('student-form').addEventListener('submit', e => {
   if (!name || !studentId) return;
   if (id) {
     const st = DB.students.find(s => s.id === id);
-    st.name = name; st.studentId = studentId; st.section = section; st.classId = classId;
+    st.name = name; st.studentId = studentId; st.section = section; st.classId = classId; st.locked = true;
     toast('Student updated.', 'success');
   } else {
-    DB.students.push({ id: uid('stu'), name, studentId, section, classId, photo: '', createdAt: new Date().toISOString() });
+    DB.students.push({ id: uid('stu'), name, studentId: stuLrn(studentId) || studentId, section, classId, photo: '', email: '', preReg: true, locked: true, createdAt: new Date().toISOString() });
     toast('Student added.', 'success');
   }
   saveDB();
@@ -2652,7 +2652,7 @@ function initialsAvatar(name) {
   const canvas = document.createElement('canvas'); canvas.width = 112; canvas.height = 112;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#7b1e2b'; ctx.beginPath(); ctx.arc(56, 56, 56, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.font = '600 42px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff'; ctx.font = '600 42px "Fira Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const initials = (name || '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   ctx.fillText(initials || '?', 56, 60);
   return canvas.toDataURL('image/png');
@@ -2720,6 +2720,7 @@ document.getElementById('student-id-form').addEventListener('submit', e => {
     if (DB.auth) DB.auth.name = name;
     if (!saveDB()) return;
     toast('Your details were saved.', 'success');
+    sjClaimSchoolRecord();
     renderStudentIdView();
   };
 
@@ -2736,6 +2737,86 @@ document.getElementById('sid-reset').addEventListener('click', () => {
   toast('Reverted to your saved details.', 'info');
 });
 document.getElementById('id-card-print').addEventListener('click', () => window.print());
+
+/* ---- ID cards a teacher or the admin can save and print ---- */
+function sidImage(src) { return new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+function sidQr(st) {
+  const d = document.createElement('div');
+  new QRCode(d, { text: ['ATTENDLY', 'STUDENT', st.id].join('|'), width: 300, height: 300, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  return d.querySelector('canvas') || d.querySelector('img');
+}
+async function sidCanvas(st) {
+  const cls = DB.classes.find(c => c.id === st.classId), t = DB.settings.idTemplates || {}, tpl = (st.classId && t.classes && t.classes[st.classId]) || t.school;
+  const photo = await sidImage(st.photo || initialsAvatar(st.name)), qr = sidQr(st), bg = tpl && tpl.img ? await sidImage(tpl.img) : null;
+  const c = document.createElement('canvas'); c.width = 640; c.height = bg ? Math.round(640 * tpl.ratio) : 1010;
+  const x = c.getContext('2d'), line = cls ? cls.name + (st.section ? ' - ' + st.section : '') : '';
+  const fit = (text, px, py, max, size, weight, color) => { do { x.font = weight + ' ' + size + 'px "Fira Sans", sans-serif'; size -= 1; } while (size > 12 && x.measureText(text).width > max); x.fillStyle = color; x.fillText(text, px, py); };
+  const face = (px, py, s) => { if (!photo) return; const m = Math.min(photo.width, photo.height); x.drawImage(photo, (photo.width - m) / 2, (photo.height - m) / 2, m, m, px, py, s, s); };
+  x.textBaseline = 'top';
+  if (bg) {
+    x.drawImage(bg, 0, 0, c.width, c.height);
+    const it = tpl.items, X = k => it[k].x / 100 * c.width, Y = k => it[k].y / 100 * c.height, W = k => it[k].w / 100 * c.width;
+    face(X('photo'), Y('photo'), W('photo'));
+    fit(st.name, X('name'), Y('name'), W('name'), 30, 600, '#111'); fit(line, X('cls'), Y('cls'), W('cls'), 26, 600, '#111'); fit(st.studentId || '', X('lrn'), Y('lrn'), W('lrn'), 26, 600, '#111');
+    x.fillStyle = '#fff'; x.fillRect(X('qr'), Y('qr'), W('qr'), W('qr')); if (qr) x.drawImage(qr, X('qr') + W('qr') * .04, Y('qr') + W('qr') * .04, W('qr') * .92, W('qr') * .92);
+    return c;
+  }
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 640, 1010);
+  x.fillStyle = '#701c28'; x.fillRect(0, 0, 640, 170); x.fillStyle = '#c9a227'; x.fillRect(0, 170, 640, 8);
+  const seal = await sidImage((document.getElementById('login-seal') || {}).src); if (seal) { x.save(); x.beginPath(); x.arc(81, 85, 53, 0, 7); x.clip(); x.drawImage(seal, 28, 32, 106, 106); x.restore(); }
+  fit(DB.settings.schoolName || 'San Juan Baño High School', 154, 55, 460, 36, 700, '#fff'); fit('Arayat, Pampanga', 154, 102, 460, 24, 400, '#fff');
+  face(170, 214, 300); x.strokeStyle = '#701c28'; x.lineWidth = 6; x.strokeRect(170, 214, 300, 300);
+  x.textAlign = 'center';
+  fit(st.name, 320, 540, 590, 44, 700, '#201a1b'); fit(line, 320, 598, 590, 28, 500, '#201a1b'); fit('LRN ' + (st.studentId || ''), 320, 640, 590, 28, 400, '#201a1b');
+  if (qr) x.drawImage(qr, 185, 700, 270, 270);
+  return c;
+}
+function sidSave(canvas, name) { const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = name.replace(/[^\p{L}\p{N} _.-]/gu, '') + '.png'; document.body.appendChild(a); a.click(); a.remove(); }
+function sidMayOpen(st) { const r = DB.auth && DB.auth.role; return !!st && (r === 'admin' || (r === 'teacher' && rosterClasses().some(c => c.id === st.classId))); }
+async function sidOpen(id) {
+  const st = DB.students.find(s => s.id === id); if (!sidMayOpen(st)) { toast('You can only open ID cards of students in your classes.', 'warning'); return; }
+  const card = (await sidCanvas(st)).toDataURL('image/png');
+  document.getElementById('material-title').textContent = st.name;
+  document.getElementById('material-body').innerHTML = '<img alt="Student ID card" src="' + card + '" style="width:100%;max-width:280px;display:block;margin:0 auto;border:1px solid #ddd3d5">' +
+    '<label class="' + lcLbl + ' mt-4">Student photo</label><input id="sid-t-photo" type="file" accept="image/*" class="block w-full text-xs">' +
+    '<div class="flex flex-wrap gap-2 mt-4"><button type="button" class="' + lcBtn + '" id="sid-t-one">Download this ID</button><button type="button" class="' + lcBtn2 + '" id="sid-t-all">Download the whole class for printing</button></div>';
+  openModal('modal-material');
+  document.getElementById('sid-t-photo').onchange = e => { const f = e.target.files[0]; if (f) imageFileToDataUrl(f, 320, url => { if (!url) { toast('That photo could not be read.', 'error'); return; } st.photo = url; if (saveDB()) { toast('Photo saved.', 'success'); sidOpen(id); } }); };
+  document.getElementById('sid-t-one').onclick = async () => sidSave(await sidCanvas(st), 'ID ' + st.name);
+  document.getElementById('sid-t-all').onclick = () => sidSheets(st.classId);
+}
+// A4 pages at 200 dpi, six cards a page at the usual ID size (54 x 85.6 mm).
+async function sidSheets(classId) {
+  const list = DB.students.filter(s => s.classId === classId && !s.dropped).sort(stuByName); if (!list.length) return;
+  for (let p = 0; p * 6 < list.length; p++) {
+    const sheet = document.createElement('canvas'); sheet.width = 1654; sheet.height = 2339; const x = sheet.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1654, 2339);
+    for (let k = 0; k < 6 && p * 6 + k < list.length; k++) {
+      const card = await sidCanvas(list[p * 6 + k]), scale = Math.min(425 / card.width, 674 / card.height), w = card.width * scale, h = card.height * scale;
+      const px = 302 + (k % 2) * 625, py = 80 + Math.floor(k / 2) * 750;
+      x.drawImage(card, px, py, w, h); x.strokeStyle = '#999'; x.strokeRect(px, py, w, h);
+    }
+    sidSave(sheet, 'ID cards ' + classLabel(classId) + ' page ' + (p + 1));
+    await new Promise(r => setTimeout(r, 400));
+  }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-idcard]'); if (b) sidOpen(b.dataset.idcard); });
+
+/* ---- the school's uploaded record wins over what a student typed ---- */
+// Returns the school record for this LRN that nobody has claimed yet.
+function sjSchoolRecord(lrn, notId) { const n = stuLrn(lrn); return n ? DB.students.find(x => x.id !== notId && !x.email && (x.locked || x.preReg) && stuLrn(x.studentId) === n) || null : null; }
+function sjClaimSchoolRecord() {
+  if (!DB.auth || DB.auth.role !== 'student') return false;
+  const me = DB.students.find(x => x.id === DB.auth.userId); if (!me || me.locked) return false;
+  const rec = sjSchoolRecord(me.studentId, me.id); if (!rec) return false;
+  rec.email = me.email; rec.preReg = false; rec.locked = true;
+  ['photo', 'sex', 'classId', 'section', 'alertEmail', 'logins'].forEach(k => { if (!rec[k] && me[k]) rec[k] = me[k]; });
+  ['submissions', 'grades', 'logs'].forEach(k => (DB[k] || []).forEach(x => { if (x.studentId === me.id) x.studentId = rec.id; }));
+  markRemoved(me.id); DB.students = DB.students.filter(x => x.id !== me.id);
+  DB.auth.userId = rec.id; DB.auth.name = rec.name;
+  if (!saveDB()) return false;
+  toast('Your school record was found: ' + rec.name + '.', 'success');
+  return true;
+}
 
 /* ==================== SETTINGS ==================== */
 function renderSettings() {
@@ -2886,6 +2967,7 @@ function showApp() {
   document.getElementById('app').style.display = '';
   periodManual = false;
   if (DB.auth && DB.auth.role === 'teacher') syncSubjectsOnce(getMyTeacher());
+  sjClaimSchoolRecord();
   applyRoleNav();
   goToView(defaultViewForRole(DB.auth.role));
   refreshIcons();
@@ -2906,9 +2988,9 @@ function studentClassPrompt() {
   classPickerFill(d.querySelector('#cp-grade'), d.querySelector('#cp-section'));
   d.querySelector('#cp-save').addEventListener('click', () => {
     const lrn = stuLrn(d.querySelector('#cp-lrn').value);
-    const pre = lrn ? DB.students.find(x => x.id !== me.id && x.preReg && !x.email && x.studentId === lrn) : null;
+    const pre = sjSchoolRecord(lrn, me.id);
     if (pre) {
-      pre.email = me.email; pre.preReg = false; if (me.photo) pre.photo = me.photo;
+      pre.email = me.email; pre.preReg = false; pre.locked = true; if (me.photo && !pre.photo) pre.photo = me.photo;
       markRemoved(me.id); DB.students = DB.students.filter(x => x.id !== me.id);
       DB.auth.userId = pre.id; DB.auth.name = pre.name;
       if (!saveDB()) return;
@@ -3068,7 +3150,7 @@ function finishLogin(email, name, idNumber, classId) {
   const list = loginRole === 'teacher' ? DB.teachers : DB.students;
   const idKey = loginRole === 'teacher' ? 'teacherId' : 'studentId';
   let account = list.find(a => normEmail(a.email) === email);
-  if (!account && idNumber) account = list.find(a => !a.email && (a[idKey] || '').trim().toLowerCase() === idNumber.toLowerCase());
+  if (!account && idNumber) account = list.find(a => !a.email && (loginRole === 'student' ? stuLrn(a[idKey]) === stuLrn(idNumber) && !!stuLrn(idNumber) : (a[idKey] || '').trim().toLowerCase() === idNumber.toLowerCase()));
   if (!account) {
     account = { id: uid(loginRole === 'teacher' ? 'tch' : 'stu'), name: name || email.split('@')[0], email, createdAt: new Date().toISOString() };
     account[idKey] = idNumber || '';
@@ -3077,8 +3159,9 @@ function finishLogin(email, name, idNumber, classId) {
   }
   if (!account.email) account.email = email;
   if (account.emailPending) delete account.emailPending;
+  if (loginRole === 'student' && account.preReg) { account.preReg = false; account.locked = true; }
   if (loginRole === 'student' && classId && !account.classId) { account.classId = classId; const cc = DB.classes.find(x => x.id === classId); account.section = cc ? (cc.section || '') : ''; }
-  if (loginRole === 'student') { let sx = ''; try { sx = localStorage.getItem('attendly_sex_' + email) || ''; if (sx) localStorage.removeItem('attendly_sex_' + email); } catch (e) {} if (sx === 'M' || sx === 'F') account.sex = sx; }
+  if (loginRole === 'student') { let sx = ''; try { sx = localStorage.getItem('attendly_sex_' + email) || ''; if (sx) localStorage.removeItem('attendly_sex_' + email); } catch (e) {} if ((sx === 'M' || sx === 'F') && !(account.locked && account.sex)) account.sex = sx; }
   if (loginRole === 'teacher') adAutoLink(account);
   DB.auth = { role: loginRole, userId: account.id, name: account.name, loginAt: new Date().toISOString() };
   rememberLogin({ email, role: loginRole, method: loginMethod, name: account.name });
@@ -3107,7 +3190,8 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   if (!(await window.sjOtp(email))) return;
   loginMethod = 'password';
   storeBrowserCredential(email, pw);
-  finishLogin(email);
+  let meta = {}; try { meta = (await sb.auth.getUser()).data.user.user_metadata || {}; } catch (er) {}
+  finishLogin(email, meta.name, loginRole === 'student' ? meta.lrn : '');
 });
 
 function oauthErrorText(kind, msg) {
@@ -3193,14 +3277,14 @@ document.getElementById('signup-form').addEventListener('submit', async e => {
   const idKey = loginRole === 'teacher' ? 'teacherId' : 'studentId';
   if (list.some(a => normEmail(a.email) === email && !a.emailPending)) { toast('An account with that email already exists. Log in instead.', 'warning'); return; }
   if (roleConflict(email)) return;
-  const byId = idNumber ? list.find(a => (a[idKey] || '').trim().toLowerCase() === idNumber.toLowerCase()) : null;
+  const byId = idNumber ? list.find(a => (loginRole === 'student' ? !!stuLrn(idNumber) && stuLrn(a[idKey]) === stuLrn(idNumber) : (a[idKey] || '').trim().toLowerCase() === idNumber.toLowerCase())) : null;
   if (byId && byId.email) { toast('That ID is already registered to an account. Log in instead.', 'warning'); return; }
-  const r = await sb.auth.signUp({ email, password: pw, options: { data: { name, sex: sexPick }, emailRedirectTo: location.origin + location.pathname } });
+  const r = await sb.auth.signUp({ email, password: pw, options: { data: { name, sex: sexPick, lrn: idNumber }, emailRedirectTo: location.origin + location.pathname } });
   if (r.error) { toast(authErrText(r.error), 'error'); return; }
   try { if (sexPick) localStorage.setItem('attendly_sex_' + email, sexPick); } catch (e) {}
   if (r.data.user && r.data.user.identities && !r.data.user.identities.length) { toast('An account with that email already exists. Log in instead.', 'warning'); return; }
   if (!r.data.session) { toast('Check your email to confirm your account, then log in.', 'success'); setAuthMode('login'); return; }
-  if (byId && !byId.preReg) byId.name = name;
+  if (byId && !byId.preReg && !byId.locked) byId.name = name;
   loginMethod = 'password';
   storeBrowserCredential(email, pw);
   finishLogin(email, name, idNumber, classId);
@@ -8205,10 +8289,12 @@ async function stuReadDocx(buf) {
   const u8 = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder();
   let eocd = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65600); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   if (eocd < 0) throw new Error('not a zip');
-  const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true), ent = null;
+  const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true), ent = null, num = null;
   for (let i = 0; i < n; i++) {
     const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
-    if (dec.decode(u8.subarray(p + 46, p + 46 + nl)) === 'word/document.xml') ent = { method, csize, off };
+    const fn = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+    if (fn === 'word/document.xml') ent = { method, csize, off };
+    if (fn === 'word/numbering.xml') num = { method, csize, off };
     p += 46 + nl + el + cl;
   }
   if (!ent) throw new Error('no document');
@@ -8216,13 +8302,20 @@ async function stuReadDocx(buf) {
   const xml = new DOMParser().parseFromString(dec.decode(ent.method === 0 ? raw : await xlsxInflate(raw)), 'application/xml');
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const txt = el => Array.from(el.getElementsByTagNameNS(W, 't')).map(t => t.textContent).join('');
-  const rows = [], lines = [];
-  const body = xml.getElementsByTagNameNS(W, 'body')[0]; if (!body) return { rows, lines };
+  const fmt = {}, val = (el, tag, at) => { const x = el && el.getElementsByTagNameNS(W, tag)[0]; return x ? x.getAttributeNS(W, at || 'val') : null; };
+  if (num) {
+    const s2 = num.off + 30 + dv.getUint16(num.off + 26, true) + dv.getUint16(num.off + 28, true), r2 = u8.subarray(s2, s2 + num.csize);
+    const nx = new DOMParser().parseFromString(dec.decode(num.method === 0 ? r2 : await xlsxInflate(r2)), 'application/xml'), abs = {};
+    Array.from(nx.getElementsByTagNameNS(W, 'abstractNum')).forEach(el => { const l = {}; Array.from(el.getElementsByTagNameNS(W, 'lvl')).forEach(v => { l[v.getAttributeNS(W, 'ilvl')] = val(v, 'numFmt'); }); abs[el.getAttributeNS(W, 'abstractNumId')] = l; });
+    Array.from(nx.getElementsByTagNameNS(W, 'num')).forEach(el => { fmt[el.getAttributeNS(W, 'numId')] = abs[val(el, 'abstractNumId')] || {}; });
+  }
+  const rows = [], lines = [], numbered = []; let qn = 0, on = 0;
+  const body = xml.getElementsByTagNameNS(W, 'body')[0]; if (!body) return { rows, lines, numbered };
   Array.from(body.children).forEach(ch => {
-    if (ch.localName === 'p') { const t = txt(ch).trim(); if (t) { lines.push(t); rows.push([t]); } }
-    else if (ch.localName === 'tbl') Array.from(ch.getElementsByTagNameNS(W, 'tr')).forEach(tr => { const cells = Array.from(tr.getElementsByTagNameNS(W, 'tc')).map(tc => txt(tc).trim()); if (cells.some(Boolean)) { rows.push(cells); lines.push(cells.join(' ')); } });
+    if (ch.localName === 'p') { const t = txt(ch).trim(); if (t) { lines.push(t); rows.push([t]); const id = val(ch, 'numId'), kind = id && fmt[id] && fmt[id][val(ch, 'ilvl') || '0']; if (/letter/i.test(kind || '')) numbered.push('ABCD'.charAt(on++ % 4) + '. ' + t); else if (/decimal/i.test(kind || '')) { on = 0; numbered.push(++qn + '. ' + t); } else numbered.push(t); } }
+    else if (ch.localName === 'tbl') Array.from(ch.getElementsByTagNameNS(W, 'tr')).forEach(tr => { const cells = Array.from(tr.getElementsByTagNameNS(W, 'tc')).map(tc => txt(tc).trim()); if (cells.some(Boolean)) { rows.push(cells); lines.push(cells.join(' ')); numbered.push(cells.join(' ')); } });
   });
-  return { rows, lines };
+  return { rows, lines, numbered };
 }
 let stuPdfReady = null;
 function stuPdfLib() {
@@ -8296,8 +8389,8 @@ function stuApply() {
   pd.sections.forEach(s => {
     const cls = DB.classes.find(c => c.id === s.classId); if (!cls) return;
     s.rows.forEach(r => {
-      let st = DB.students.find(x => x.studentId === r.lrn);
-      if (st) { if (!st.email) st.name = r.name; st.classId = cls.id; st.section = cls.section || ''; if (r.sex && !st.sex) st.sex = r.sex; updated++; }
+      let st = DB.students.find(x => stuLrn(x.studentId) === r.lrn);
+      if (st) { st.name = r.name; st.studentId = r.lrn; st.classId = cls.id; st.section = cls.section || ''; if (r.sex) st.sex = r.sex; st.locked = true; updated++; }
       else { DB.students.push({ id: uid('stu'), name: r.name, studentId: r.lrn, section: cls.section || '', classId: cls.id, photo: '', email: '', preReg: true, sex: r.sex || '', createdAt: new Date().toISOString() }); added++; }
     });
     const adv = String(s.adviser || '').trim();
@@ -8352,7 +8445,7 @@ document.getElementById('edit-student-form').addEventListener('submit', e => {
   const name = document.getElementById('edit-student-name').value.trim(), lrn = stuLrn(document.getElementById('edit-student-lrn').value), cid = document.getElementById('edit-student-class').value;
   if (!name) { toast('Enter the student\'s name.', 'warning'); return; }
   if (lrn && DB.students.some(x => x.id !== st.id && x.studentId === lrn)) { toast('That LRN is already used by another student.', 'warning'); return; }
-  st.name = name; st.studentId = lrn; const c = DB.classes.find(x => x.id === cid); st.classId = c ? c.id : ''; st.section = c ? (c.section || '') : '';
+  st.name = name; st.studentId = lrn; st.locked = true; const c = DB.classes.find(x => x.id === cid); st.classId = c ? c.id : ''; st.section = c ? (c.section || '') : '';
   saveDB(); closeModal('modal-edit-student'); renderAdminView(); toast('Student updated.', 'success');
 });
 
@@ -9681,7 +9774,7 @@ function lcHistRow(p, stu) {
   let status;
   if (!gradable) status = lcChip('Available', 'slate');
   else if (!x) status = lcChip('Not submitted', 'amber');
-  else if (x.type === 'quiz' || (p.type === 'quiz' && x.total)) { const pct = x.total ? Math.round(x.score / x.total * 100) : null; status = lcChip(x.score + ' / ' + x.total + (pct === null ? '' : ' (' + pct + '%)'), pct !== null && pct >= 75 ? 'green' : 'red'); }
+  else if (x.total && x.score !== null && x.score !== undefined) { const pct = x.total ? Math.round(x.score / x.total * 100) : null; status = lcChip(x.score + ' / ' + x.total + (pct === null ? '' : ' (' + pct + '%)'), pct !== null && pct >= 75 ? 'green' : 'red'); }
   else if (x.score !== null && x.score !== undefined) status = lcChip('Score ' + x.score, 'green');
   else status = lcChip('Submitted, awaiting score', 'amber');
   return '<tr><td class="' + lcTd + ' font-medium">' + lcE(p.title) + (x && x.feedback ? '<br><span class="' + lcMuted + '">Feedback: ' + lcE(x.feedback) + '</span>' : '') + '</td><td class="' + lcTd + '">' + lcChip(LC_TYPES[p.type]) + '</td><td class="' + lcTd + '">' + (gradable ? lcFmtDate(p.due) : '-') + '</td><td class="' + lcTd + '">' + (x && x.submittedAt ? lcE(lcFmtTs(x.submittedAt)) : '-') + '</td><td class="' + lcTd + '">' + status + '</td></tr>';
@@ -9732,22 +9825,19 @@ function lcOpen(id) {
   if (p.body) b += '<p class="text-sm whitespace-pre-wrap mb-3">' + lcE(p.body) + '</p>';
   const link = lcSafeUrl(p.link);
   if (link) b += '<a class="text-sm text-indigo-600 dark:text-indigo-400 underline break-all" target="_blank" rel="noopener" href="' + lcE(link) + '">Open resource</a>';
-  if (stu && p.type === 'homework') {
+  const qs = p.questions || [];
+  if (stu && p.type === 'homework' && !qs.length) {
     b += '<label class="' + lcLbl + ' mt-4">Your response</label><textarea id="lc-hw-text" rows="5" ' + (scored ? 'readonly' : '') + ' class="' + lcInp + '">' + lcE(s ? s.text : '') + '</textarea>' +
       '<label class="' + lcLbl + ' mt-3">Link to your file (optional)</label><input id="lc-hw-link" ' + (scored ? 'readonly' : '') + ' class="' + lcInp + '" placeholder="https://" value="' + lcE(s ? s.link : '') + '">' +
       (s ? '<p class="text-sm mt-3">Submitted ' + lcE(lcFmtTs(s.submittedAt)) + (scored ? '. Score: <b>' + lcE(s.score) + '</b>' : '') + (s.feedback ? '<br>Feedback: ' + lcE(s.feedback) : '') + '</p>' : '') +
       (scored ? '' : '<button type="button" class="' + lcBtn + ' mt-4" onclick="lcSubmitHw(\'' + id + '\')">' + (s ? 'Update submission' : 'Submit homework') + '</button>');
   }
-  if (stu && p.type === 'quiz') {
-    const qs = p.questions || [], tot = qs.reduce((a, q) => a + q.points, 0);
-    if (s) {
-      const pct = s.total ? Math.round(s.score / s.total * 100) : 0;
-      b += '<div class="' + lcCard + ' mt-4"><p class="' + lcMuted + '">Your score</p><p class="text-2xl font-bold tabular-nums ' + (pct >= 75 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400') + '">' + lcE(s.score) + ' / ' + lcE(s.total) + ' <span class="text-sm font-semibold">(' + pct + '%)</span></p><p class="' + lcMuted + '">Submitted ' + lcE(lcFmtTs(s.submittedAt)) + '. Each quiz can be taken once.</p></div>';
-      if (Array.isArray(s.answers)) b += '<div class="mt-3 space-y-2">' + qs.map((q, i) => { const a = s.answers[i], ok = a === q.correct; return '<div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3"><p class="text-sm font-semibold">' + (i + 1) + '. ' + lcE(q.q) + '</p><p class="text-sm mt-1 ' + (ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400') + '">Your answer: ' + lcE(q.opts[a] !== undefined ? q.opts[a] : 'No answer') + ' (' + (ok ? 'correct' : 'incorrect') + ')</p></div>'; }).join('') + '</div>';
-    }
+  if (stu && gradable && qs.length) {
+    const tot = qs.reduce((t, q) => t + q.points, 0);
+    if (s) b += lcResultHtml(qs, s);
     else b += qs.map((q, i) => '<div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 mt-3"><p class="text-sm font-semibold">' + (i + 1) + '. ' + lcE(q.q) + ' (' + q.points + ' pt' + (q.points > 1 ? 's' : '') + ')</p>' +
-      q.opts.map((o, j) => '<label class="flex gap-2 items-start text-sm mt-2"><input type="radio" name="lcq' + i + '" value="' + j + '" style="margin-top:3px">' + lcE(o) + '</label>').join('') + '</div>').join('') +
-      '<p class="' + lcMuted + ' mt-3">Total points: ' + tot + '</p><button type="button" class="' + lcBtn + ' mt-3" onclick="lcSubmitQuiz(\'' + id + '\')">Submit quiz</button>';
+      (q.opts.length ? q.opts.map((o, j) => '<label class="flex gap-2 items-start text-sm mt-2"><input type="radio" name="lcq' + i + '" value="' + j + '" style="margin-top:3px">' + lcE(o) + '</label>').join('') : '<textarea id="lcq' + i + '" rows="2" class="' + lcInp + ' mt-2" placeholder="Your answer"></textarea>') + '</div>').join('') +
+      '<p class="' + lcMuted + ' mt-3">Total points: ' + tot + '. You can submit once.</p><button type="button" class="' + lcBtn + ' mt-3" onclick="lcSubmitQuiz(\'' + id + '\')">Submit answers</button>';
   }
   document.getElementById('material-title').textContent = p.title;
   document.getElementById('material-body').innerHTML = b;
@@ -9765,19 +9855,62 @@ function lcSubmitHw(postId) {
   else DB.submissions.push({ id: uid('smt'), postId, studentId: stu.id, text, link, score: null, total: null, feedback: '', submittedAt: new Date().toISOString() });
   saveDB(); toast('Homework submitted.', 'success'); closeModal('modal-material'); renderLearning(true);
 }
+// Points for one answer, or null when only the teacher can tell.
+function lcMark(q, ans) {
+  if (q.opts.length) return q.correct === null || q.correct === undefined ? null : ans === q.correct ? q.points : 0;
+  if (!q.key) return null;
+  const n = t => String(t).toLowerCase().replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
+  return q.key.split(';').map(n).includes(n(ans)) ? q.points : 0;
+}
+function lcAnswerText(q, a) { return q.opts.length ? (q.opts[a] === undefined ? '' : q.opts[a]) : String(a || ''); }
+function lcResultHtml(qs, s) {
+  const done = s.score !== null && s.score !== undefined, pct = done && s.total ? Math.round(s.score / s.total * 100) : 0;
+  return '<div class="' + lcCard + ' mt-4"><p class="' + lcMuted + '">Your score</p><p class="text-2xl font-bold tabular-nums">' + (done ? lcE(s.score) + ' / ' + lcE(s.total) + ' <span class="text-sm font-semibold">(' + pct + '%)</span>' : 'Waiting for your teacher to check') + '</p><p class="' + lcMuted + '">Submitted ' + lcE(lcFmtTs(s.submittedAt)) + '.</p>' + (s.feedback ? '<p class="text-sm mt-2">Feedback: ' + lcE(s.feedback) + '</p>' : '') + '</div>' +
+    (Array.isArray(s.answers) ? '<div class="mt-3 space-y-2">' + qs.map((q, i) => {
+      const m = s.marks ? s.marks[i] : lcMark(q, s.answers[i]), tone = m === null || m === undefined ? '' : m >= q.points ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+      const right = q.opts.length ? (q.correct === null || q.correct === undefined ? '' : q.opts[q.correct]) : q.key;
+      return '<div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3"><p class="text-sm font-semibold">' + (i + 1) + '. ' + lcE(q.q) + '</p><p class="text-sm mt-1 ' + tone + '">Your answer: ' + lcE(lcAnswerText(q, s.answers[i])) + '</p>' + (m !== null && m !== undefined && m < q.points && right ? '<p class="text-sm">Correct answer: ' + lcE(right) + '</p>' : '') + '<p class="' + lcMuted + '">' + (m === null || m === undefined ? 'Not checked yet' : m + ' of ' + q.points) + '</p></div>';
+    }).join('') + '</div>' : '');
+}
 function lcSubmitQuiz(postId) {
   if (!lcNeedOnline()) return;
   const stu = lcMe(), p = DB.posts.find(x => x.id === postId);
   if (!stu || !p || lcMySub(postId, stu.id)) return;
-  let score = 0, total = 0;
-  const answers = [];
-  for (let i = 0; i < (p.questions || []).length; i++) {
-    const r = document.querySelector('input[name="lcq' + i + '"]:checked');
-    if (!r) { toast('Answer every question before submitting.', 'warning'); return; }
-    const q = p.questions[i]; total += q.points; answers.push(+r.value); if (+r.value === q.correct) score += q.points;
+  const answers = [], qs = p.questions || [];
+  for (let i = 0; i < qs.length; i++) {
+    const r = qs[i].opts.length ? document.querySelector('input[name="lcq' + i + '"]:checked') : document.getElementById('lcq' + i);
+    if (!r || !r.value.trim()) { toast('Answer every question before submitting.', 'warning'); return; }
+    answers.push(qs[i].opts.length ? +r.value : r.value.trim());
   }
-  DB.submissions.push({ id: uid('smt'), postId, studentId: stu.id, text: '', link: '', score, total, answers, feedback: '', submittedAt: new Date().toISOString() });
-  saveDB(); toast('Quiz submitted. Score: ' + score + ' of ' + total, 'success'); renderLearning(true); lcOpen(postId);
+  const marks = qs.map((q, i) => lcMark(q, answers[i])), total = qs.reduce((t, q) => t + q.points, 0);
+  const score = marks.includes(null) ? null : marks.reduce((t, m) => t + m, 0);
+  DB.submissions.push({ id: uid('smt'), postId, studentId: stu.id, text: '', link: '', score, total, answers, marks, feedback: '', submittedAt: new Date().toISOString() });
+  saveDB(); toast(score === null ? 'Submitted. Your teacher will check it.' : 'Submitted. Score: ' + score + ' of ' + total, 'success'); renderLearning(true); lcOpen(postId);
+}
+// The teacher goes through one student's answers, question by question.
+function lcCheck(subId) {
+  const s = DB.submissions.find(x => x.id === subId), p = s && DB.posts.find(x => x.id === s.postId); if (!p) return;
+  const st = lcStudentOf(s.studentId), qs = p.questions || [];
+  const b = qs.map((q, i) => {
+    const m = s.marks ? s.marks[i] : lcMark(q, (s.answers || [])[i]), right = q.opts.length ? (q.correct === null || q.correct === undefined ? '' : q.opts[q.correct]) : q.key;
+    return '<div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 mt-3"><p class="text-sm font-semibold">' + (i + 1) + '. ' + lcE(q.q) + '</p><p class="text-sm mt-1 whitespace-pre-wrap">Answer: ' + lcE(lcAnswerText(q, (s.answers || [])[i])) + '</p>' + (right ? '<p class="' + lcMuted + '">Answer key: ' + lcE(right) + '</p>' : '') +
+      '<label class="' + lcLbl + ' mt-2">Points (out of ' + q.points + ')</label><input data-m="' + i + '" type="number" min="0" max="' + q.points + '" step="0.5" class="' + lcInp + '" style="width:110px" value="' + (m === null || m === undefined ? '' : m) + '"></div>';
+  }).join('') + '<label class="' + lcLbl + ' mt-3">Feedback</label><input id="lc-ck-f" class="' + lcInp + '" value="' + lcE(s.feedback || '') + '"><button type="button" class="' + lcBtn + ' mt-3" onclick="lcSaveCheck(\'' + s.id + '\')">Save score</button>';
+  document.getElementById('material-title').textContent = (st ? st.name : 'Student') + ': ' + p.title;
+  document.getElementById('material-body').innerHTML = b;
+  openModal('modal-material');
+}
+function lcSaveCheck(subId) {
+  if (!lcNeedOnline()) return;
+  const s = DB.submissions.find(x => x.id === subId), p = s && DB.posts.find(x => x.id === s.postId); if (!p) return;
+  const marks = [];
+  for (const el of document.querySelectorAll('#material-body [data-m]')) {
+    const q = p.questions[+el.dataset.m], v = el.value.trim();
+    if (v === '' || !(+v >= 0) || +v > q.points) { toast('Give every question a score from 0 to its points.', 'warning'); return; }
+    marks.push(+v);
+  }
+  s.marks = marks; s.score = marks.reduce((t, m) => t + m, 0); s.total = p.questions.reduce((t, q) => t + q.points, 0); s.feedback = lcV('lc-ck-f').trim();
+  saveDB(); toast('Score saved.', 'success'); closeModal('modal-material'); renderClassroom(true);
 }
 
 /* ---------- TEACHER: CLASSROOM ---------- */
@@ -9793,14 +9926,14 @@ function renderClassroom(force) {
   refreshIcons();
 }
 function lcStudentOf(id) { return DB.students.find(s => s.id === id) || null; }
-function lcToScore() { return DB.submissions.filter(s => { const p = DB.posts.find(x => x.id === s.postId); return p && p.type === 'homework' && (s.score === null || s.score === undefined); }); }
+function lcToScore() { return DB.submissions.filter(s => { const p = DB.posts.find(x => x.id === s.postId); return p && (p.type === 'homework' || p.type === 'quiz') && (s.score === null || s.score === undefined); }); }
 function lcTOverview() {
   const toScore = lcToScore(), recent = DB.posts.slice().sort(lcNewest).slice(0, 6);
   return '<div><p class="text-xl font-bold">Classroom</p><p class="' + lcMuted + '">Lessons, quizzes and grades for your classes.</p></div>' +
     '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' + lcStat('Students', DB.students.length, 'Registered') + lcStat('Subjects', DB.subjects.length, 'Created') +
-    lcStat('Published', DB.posts.length, 'Homework, quizzes, lessons') + lcStat('Awaiting score', toScore.length, 'Homework submissions', toScore.length ? 'text-amber-600 dark:text-amber-400' : '') + '</div>' +
+    lcStat('Published', DB.posts.length, 'Homework, quizzes, lessons') + lcStat('Awaiting score', toScore.length, 'Homework and quizzes', toScore.length ? 'text-amber-600 dark:text-amber-400' : '') + '</div>' +
     '<div class="flex flex-wrap gap-2"><button type="button" class="' + lcBtn + '" onclick="lcSetTab(\'teacher\',\'publish\')">Publish material</button><button type="button" class="' + lcBtn2 + '" onclick="lcSetTab(\'teacher\',\'subjects\')">Add subject</button><button type="button" class="' + lcBtn2 + '" onclick="lcSetTab(\'teacher\',\'grades\')">Enter grades</button></div>' +
-    '<div class="grid grid-cols-1 lg:grid-cols-3 gap-5"><div class="lg:col-span-2">' + lcH('Homework to score') +
+    '<div class="grid grid-cols-1 lg:grid-cols-3 gap-5"><div class="lg:col-span-2">' + lcH('Work to check') +
     (toScore.length ? '<div class="' + lcCard + ' divide-y divide-slate-100 dark:divide-slate-800 !py-2">' + toScore.slice(0, 8).map(s => {
       const p = DB.posts.find(x => x.id === s.postId) || {}, st = lcStudentOf(s.studentId);
       return '<div class="flex items-center justify-between gap-3 py-3"><div class="min-w-0"><p class="text-sm font-semibold truncate">' + lcE(st ? st.name : 'Student') + '</p><p class="' + lcMuted + ' truncate">' + lcE(p.title || '') + ' | ' + lcE(lcFmtTs(s.submittedAt)) + '</p></div><button type="button" class="' + lcBtn2 + ' !py-1.5 shrink-0" onclick="lcSetTab(\'teacher\',\'submissions\')">Score</button></div>';
@@ -9839,11 +9972,74 @@ function lcDelSubject(id) {
     saveDB(); toast('Subject deleted.', 'success'); renderClassroom(true);
   });
 }
-function lcQBlock() {
-  return '<div class="lc-qb border border-slate-200 dark:border-slate-700 rounded-lg p-3 mt-3 bg-slate-50 dark:bg-slate-800/40"><label class="' + lcLbl + '">Question</label><input class="lc-qt ' + lcInp + '">' +
-    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">' + ['A', 'B', 'C', 'D'].map(l => '<input class="lc-qo ' + lcInp + '" placeholder="Option ' + l + '">').join('') + '</div>' +
-    '<div class="grid grid-cols-2 gap-2 mt-2"><div><label class="' + lcLbl + '">Correct option</label><select class="lc-qc ' + lcInp + '"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></div><div><label class="' + lcLbl + '">Points</label><input class="lc-qp ' + lcInp + '" type="number" min="1" value="1"></div></div>' +
+function lcQBlock(q) {
+  q = q || { q: '', opts: [], correct: null, key: '', points: 1 };
+  const sel = v => (q.correct === v ? ' selected' : '');
+  return '<div class="lc-qb border border-slate-200 dark:border-slate-700 rounded-lg p-3 mt-3"><label class="' + lcLbl + '">Question</label><input class="lc-qt ' + lcInp + '" value="' + lcE(q.q) + '">' +
+    '<p class="' + lcMuted + ' mt-2">Choices. Leave all four empty if students type their answer.</p>' +
+    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">' + ['A', 'B', 'C', 'D'].map((l, i) => '<input class="lc-qo ' + lcInp + '" placeholder="Choice ' + l + '" value="' + lcE((q.opts || [])[i] || '') + '">').join('') + '</div>' +
+    '<div class="grid grid-cols-2 gap-2 mt-2"><div><label class="' + lcLbl + '">Correct choice</label><select class="lc-qc ' + lcInp + '"><option value="">No answer key</option>' + ['A', 'B', 'C', 'D'].map((l, i) => '<option value="' + i + '"' + sel(i) + '>' + l + '</option>').join('') + '</select></div><div><label class="' + lcLbl + '">Points</label><input class="lc-qp ' + lcInp + '" type="number" min="1" value="' + (q.points || 1) + '"></div></div>' +
+    '<label class="' + lcLbl + ' mt-2">Answer key for a typed answer (leave empty to check it yourself)</label><input class="lc-qk ' + lcInp + '" value="' + lcE(q.key || '') + '">' +
     '<button type="button" class="' + lcBtn2 + ' mt-2" onclick="this.closest(\'.lc-qb\').remove()">Remove question</button></div>';
+}
+// Reads typed or exported question lists: "1. Question", "A. choice", "Answer: B", or an "Answer Key" list at the end.
+function lcParseQuestions(lines) {
+  const qs = [], byNo = {}; let cur = null, inKey = false;
+  const setAns = (q, raw) => {
+    const t = String(raw).trim().replace(/\.$/, ''); if (!q || !t) return;
+    const m = /^\(?([A-Da-d])(?:[.)]|$)/.exec(t);
+    if (q.opts.length && m) q.correct = m[1].toUpperCase().charCodeAt(0) - 65;
+    else if (q.opts.length) { const i = q.opts.findIndex(o => o.toLowerCase() === t.toLowerCase()); if (i >= 0) q.correct = i; }
+    else q.key = t;
+  };
+  lines.forEach(line => {
+    const t = String(line).replace(/\s+/g, ' ').trim(); if (!t) return;
+    if (/^(answer\s*(key|sheet)|answers?\s*:?$|key to correction|susi sa pagwawasto)/i.test(t)) { inKey = true; return; }
+    if (inKey) { t.split(/\s+(?=\d{1,3}\s*[.):]\s)/).forEach(p => { const m = /^(\d{1,3})\s*[.):\-]\s*(.+)$/.exec(p); if (m) setAns(byNo[m[1]], m[2]); }); return; }
+    let m;
+    if ((m = /^(?:answer|ans|correct answer|sagot|tamang sagot)\s*[:\-]\s*(.+)$/i.exec(t))) { setAns(cur, m[1]); return; }
+    if ((m = /^(?:q(?:uestion)?\s*)?(\d{1,3})\s*[.)]\s*(.+)$/i.exec(t))) {
+      cur = { q: m[2], opts: [], correct: null, key: '', points: 1 };
+      const p = /\s*[\(\[](\d{1,2})\s*(?:pts?|points?|puntos)[\)\]]\s*$/i.exec(cur.q); if (p) { cur.points = +p[1]; cur.q = cur.q.slice(0, p.index); }
+      qs.push(cur); byNo[m[1]] = cur; return;
+    }
+    if (cur && /^\*?\s*\(?[A-Da-d][.)]\s*\S/.test(t)) {
+      t.split(/\s+(?=\*?\(?[B-Db-d][.)]\s)/).forEach(p => { const o = /^(\*)?\s*\(?([A-Da-d])[.)]\s*(.+?)\s*(\*)?$/.exec(p); if (!o || cur.opts.length >= 4) return; if (o[1] || o[4]) cur.correct = cur.opts.length; cur.opts.push(o[3]); });
+      return;
+    }
+    if (cur && !cur.opts.length) cur.q += ' ' + t;
+  });
+  return qs;
+}
+function lcQuestionsFromRows(rows) {
+  const head = (rows[0] || []).map(c => String(c || '').trim().toLowerCase()), qi = head.findIndex(h => /question|tanong/.test(h));
+  if (qi < 0) return lcParseQuestions(rows.map(r => r.filter(Boolean).join(' ')));
+  const col = re => head.findIndex(h => re.test(h)), oi = ['a', 'b', 'c', 'd'].map(l => col(new RegExp('^((choice|option) )?' + l + '$'))), ai = col(/answer|key|sagot/), pi = col(/point|score|puntos/);
+  return rows.slice(1).filter(r => String(r[qi] || '').trim()).map(r => {
+    const q = { q: String(r[qi]).trim(), opts: oi.map(i => (i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim())).filter(Boolean), correct: null, key: '', points: (pi >= 0 && +r[pi]) || 1 };
+    const t = ai < 0 ? '' : String(r[ai] == null ? '' : r[ai]).trim();
+    if (q.opts.length) { const l = /^[A-Da-d]$/.test(t) ? t.toUpperCase().charCodeAt(0) - 65 : q.opts.findIndex(o => o.toLowerCase() === t.toLowerCase()); if (l >= 0 && l < q.opts.length) q.correct = l; } else q.key = t;
+    return q;
+  });
+}
+async function lcImportQuestions(input) {
+  const f = input.files[0]; if (!f) return; input.value = '';
+  try {
+    let qs;
+    if (/\.(xlsx|xlsm)$/i.test(f.name)) qs = lcQuestionsFromRows((await readXlsxBook(await f.arrayBuffer()))[0].rows);
+    else if (/\.docx$/i.test(f.name)) qs = lcParseQuestions((await stuReadDocx(await f.arrayBuffer())).numbered);
+    else if (/\.pdf$/i.test(f.name)) {
+      const lines = [];
+      (await stuReadPdf(await f.arrayBuffer())).forEach(pg => { const by = {}; pg.forEach(it => (by[it.y] = by[it.y] || []).push(it)); Object.keys(by).sort((x, y) => y - x).forEach(y => lines.push(by[y].sort((x, z) => x.x - z.x).map(i => i.s).join(' '))); });
+      qs = lcParseQuestions(lines);
+    } else qs = lcParseQuestions((await f.text()).split(/\r?\n/));
+    if (!qs.length) { toast('No numbered questions found. Write them as "1. Question", then "A. choice".', 'warning'); return; }
+    const box = document.getElementById('lc-qs');
+    box.querySelectorAll('.lc-qb').forEach(b => { if (!b.querySelector('.lc-qt').value.trim()) b.remove(); });
+    box.insertAdjacentHTML('beforeend', qs.map(lcQBlock).join(''));
+    const nokey = qs.filter(q => q.correct === null && !q.key).length;
+    toast(qs.length + ' questions loaded' + (nokey ? ', ' + nokey + ' without an answer key' : '') + '. Check them, then Publish.', 'success');
+  } catch (e) { toast('That file could not be read. Try Word (.docx), Excel, PDF or a text file.', 'error'); }
 }
 function lcAddQuestion() { document.getElementById('lc-qs').insertAdjacentHTML('beforeend', lcQBlock()); }
 // The subjects this teacher teaches: the ones in their schedule (including a substitute's inherited ones) and the ones they own.
@@ -9866,13 +10062,13 @@ function lcTPublish() {
     '<div id="lc-dueW"><label class="' + lcLbl + ' mt-3">Due date</label><input id="lc-pdue" type="date" class="' + lcInp + '"></div>' +
     '<label id="lc-bodyL" class="' + lcLbl + ' mt-3">Instructions</label><textarea id="lc-pbody" rows="5" class="' + lcInp + '"></textarea>' +
     '<div id="lc-linkW"><label class="' + lcLbl + ' mt-3">Resource link (optional, for example a Google Drive share link)</label><input id="lc-plink" class="' + lcInp + '" placeholder="https://"></div>' +
-    '<div id="lc-quizW" class="hidden"><div id="lc-qs">' + lcQBlock() + '</div><button type="button" class="' + lcBtn2 + ' mt-3" onclick="lcAddQuestion()">Add question</button></div>' +
+    '<div id="lc-quizW" class="hidden"><label class="' + lcLbl + ' mt-4">Upload the questions (Word, Excel, PDF or text file). An answer key in the file makes the checking automatic.</label><input type="file" accept=".docx,.xlsx,.pdf,.txt,.csv" onchange="lcImportQuestions(this)" class="block w-full text-xs"><div id="lc-qs">' + lcQBlock() + '</div><button type="button" class="' + lcBtn2 + ' mt-3" onclick="lcAddQuestion()">Add question</button></div>' +
     '<button type="button" class="' + lcBtn + ' mt-5" onclick="lcPublish()">Publish</button></div>';
 }
 function lcTypeChange() {
   const t = lcV('lc-pt');
   document.getElementById('lc-dueW').classList.toggle('hidden', !(t === 'homework' || t === 'quiz'));
-  document.getElementById('lc-quizW').classList.toggle('hidden', t !== 'quiz');
+  document.getElementById('lc-quizW').classList.toggle('hidden', !(t === 'quiz' || t === 'homework'));
   document.getElementById('lc-linkW').classList.toggle('hidden', t === 'quiz');
   document.getElementById('lc-bodyL').textContent = t === 'homework' ? 'Instructions' : t === 'quiz' ? 'Quiz instructions' : t === 'reviewer' ? 'Summary or reviewer text' : 'Lesson notes';
 }
@@ -9884,14 +10080,24 @@ function lcPublish() {
   const link = type === 'quiz' ? '' : lcV('lc-plink').trim();
   if (link && !lcSafeUrl(link)) { toast('The link must start with http:// or https://', 'warning'); return; }
   const post = { id: uid('pst'), type, subjectId, title, body, link, due: (type === 'homework' || type === 'quiz') ? lcV('lc-pdue') : '', classId: lcV('lc-ptarget'), authorId: DB.auth.userId, createdAt: new Date().toISOString() };
-  if (type === 'quiz') {
-    post.questions = Array.from(document.querySelectorAll('.lc-qb')).map(b => ({
+  if (type === 'quiz' || type === 'homework') {
+    const raw = Array.from(document.querySelectorAll('.lc-qb')).map(b => ({
       q: b.querySelector('.lc-qt').value.trim(),
-      opts: Array.from(b.querySelectorAll('.lc-qo')).map(i => i.value.trim()),
-      correct: +b.querySelector('.lc-qc').value,
+      all: Array.from(b.querySelectorAll('.lc-qo')).map(i => i.value.trim()),
+      c: b.querySelector('.lc-qc').value,
+      key: b.querySelector('.lc-qk').value.trim(),
       points: Math.max(1, +b.querySelector('.lc-qp').value || 1)
-    }));
-    if (!post.questions.length || post.questions.some(q => !q.q || q.opts.some(o => !o))) { toast('Complete every question and all four options.', 'warning'); return; }
+    })).filter(x => x.q || x.all.some(Boolean));
+    const qs = [];
+    for (const x of raw) {
+      const opts = x.all.filter(Boolean);
+      if (!x.q || opts.length === 1) { toast('Each question needs its text, and either no choices or at least two.', 'warning'); return; }
+      let correct = null;
+      if (opts.length && x.c !== '') { if (!x.all[+x.c]) { toast('The correct choice is empty in: ' + x.q, 'warning'); return; } correct = x.all.slice(0, +x.c).filter(Boolean).length; }
+      qs.push({ q: x.q, opts, correct, key: opts.length ? '' : x.key, points: x.points });
+    }
+    if (type === 'quiz' && !qs.length) { toast('Add at least one question.', 'warning'); return; }
+    if (qs.length) post.questions = qs;
   }
   DB.posts.push(post);
   lcPubTarget = post.classId;
@@ -9915,8 +10121,8 @@ function lcTSubmissions() {
   return lcH('Student submissions') + (list.length ? '<div class="' + lcCard + ' !p-0 overflow-x-auto"><table class="w-full"><tr><th class="' + lcTh + '">Student</th><th class="' + lcTh + '">Material</th><th class="' + lcTh + '">Submitted</th><th class="' + lcTh + '">Response</th><th class="' + lcTh + '">Score and feedback</th></tr>' + list.map(s => {
     const p = DB.posts.find(x => x.id === s.postId) || {}, st = lcStudentOf(s.studentId), quiz = p.type === 'quiz', link = lcSafeUrl(s.link);
     return '<tr><td class="' + lcTd + '"><p class="font-medium">' + lcE(st ? st.name : 'Student') + '</p><p class="' + lcMuted + '">' + lcE(st ? classLabel(st.classId) : '') + '</p></td><td class="' + lcTd + '">' + lcE(p.title || 'Removed') + '<p class="' + lcMuted + '">' + lcE(LC_TYPES[p.type] || '') + '</p></td><td class="' + lcTd + '">' + lcE(lcFmtTs(s.submittedAt)) + '</td>' +
-      '<td class="' + lcTd + '" style="max-width:260px">' + (quiz ? 'Auto-graded quiz' : '<div class="whitespace-pre-wrap">' + lcE(s.text) + '</div>' + (link ? '<a class="text-indigo-600 dark:text-indigo-400 underline break-all" target="_blank" rel="noopener" href="' + lcE(link) + '">' + lcE(link) + '</a>' : '')) + '</td>' +
-      '<td class="' + lcTd + '">' + (quiz ? 'Score ' + lcE(s.score) + ' of ' + lcE(s.total) :
+      '<td class="' + lcTd + '" style="max-width:260px">' + (p.questions && s.answers ? '<button type="button" class="' + lcBtn2 + ' !py-1.5" onclick="lcCheck(\'' + s.id + '\')">See answers and check</button>' : '<div class="whitespace-pre-wrap">' + lcE(s.text) + '</div>' + (link ? '<a class="text-indigo-600 dark:text-indigo-400 underline break-all" target="_blank" rel="noopener" href="' + lcE(link) + '">' + lcE(link) + '</a>' : '')) + '</td>' +
+      '<td class="' + lcTd + '">' + (p.questions && s.answers ? (s.score === null || s.score === undefined ? lcChip('Needs checking', 'amber') : 'Score ' + lcE(s.score) + ' of ' + lcE(s.total)) :
         '<div id="lc-g-' + s.id + '" class="space-y-1.5"><input data-s type="number" min="0" placeholder="Score" value="' + lcE(s.score == null ? '' : s.score) + '" class="' + lcInp + '" style="width:110px"><input data-f placeholder="Feedback" value="' + lcE(s.feedback || '') + '" class="' + lcInp + '"><button type="button" class="' + lcBtn + ' !py-1.5" onclick="lcGradeSub(\'' + s.id + '\')">Save</button></div>') + '</td></tr>';
   }).join('') + '</table></div>' : lcEmpty('No submissions yet.'));
 }

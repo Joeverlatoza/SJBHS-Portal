@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preload" href="app.js?v=f874a98c" as="script">
+<link rel="preload" href="app.js?v=3eb5f099" as="script">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <script>addEventListener('submit', function (e) { if (typeof DB === 'undefined' || !DB) e.preventDefault(); }, true);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1870,7 +1870,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
   </div>
 </div>
 
-<script src="app.js?v=f874a98c"></script>
+<script src="app.js?v=3eb5f099"></script>
 <script>
 /* ==================== SECURITY: OTP, one device, removal, login alerts ==================== */
 (function () {
@@ -2053,7 +2053,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
     origSid();
     const st = DB.auth ? DB.students.find(s => s.id === DB.auth.userId) : null;
     const lock = !!(st && st.locked) && R() === 'student';
-    ['sid-name', 'sid-studentid', 'sid-class'].forEach(id => { const el = $(id); if (el) el.disabled = lock; });
+    ['sid-name', 'sid-studentid', 'sid-class', 'sid-sex'].forEach(id => { const el = $(id); if (el) el.disabled = lock && !(id === 'sid-sex' && !st.sex); });
     const ph = $('sid-photo'); if (ph) {
       const w = ph.closest('div'); if (w) w.classList.toggle('hidden', R() === 'student');
       let n = $('sj-lock-note'); if (!n) { n = document.createElement('p'); n.id = 'sj-lock-note'; n.className = 'text-xs text-amber-700 dark:text-amber-400'; $('student-id-form').prepend(n); }
@@ -2063,7 +2063,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
   $('student-id-form').addEventListener('submit', () => {
     if (R() !== 'student') return;
     const st = DB.students.find(s => s.id === DB.auth.userId), ph = $('sid-photo'); if (ph) ph.value = '';
-    if (st && st.locked) { $('sid-name').disabled = $('sid-studentid').disabled = $('sid-class').disabled = false; $('sid-name').value = st.name; $('sid-studentid').value = st.studentId; $('sid-class').value = st.classId || ''; }
+    if (st && st.locked) { $('sid-name').disabled = $('sid-studentid').disabled = $('sid-class').disabled = $('sid-sex').disabled = false; if (st.sex) $('sid-sex').value = st.sex; $('sid-name').value = st.name; $('sid-studentid').value = st.studentId; $('sid-class').value = st.classId || ''; }
   }, true);
 
   /* ---- 2. Photo upload by teacher / admin ---- */
