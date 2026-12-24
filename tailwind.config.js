@@ -6,7 +6,7 @@ module.exports = {
   darkMode: 'class',
   content: ['./index.html', './app.js', './bg-pack.js', './help-pack.js'],
   theme: { extend: {
-    fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+    fontFamily: { sans: ['Fira Sans', 'system-ui', '-apple-system', 'sans-serif'] },
     colors: { indigo: maroon, teal: maroon, slate: neutral },
     borderRadius: { lg: '6px', xl: '8px', '2xl': '10px' },
     boxShadow: { sm: '0 1px 2px rgba(0,0,0,.04)', DEFAULT: '0 1px 2px rgba(0,0,0,.06)', md: '0 2px 6px rgba(0,0,0,.06)', lg: '0 4px 14px rgba(0,0,0,.08)', xl: '0 8px 24px rgba(0,0,0,.10)', '2xl': '0 12px 32px rgba(0,0,0,.12)' }
