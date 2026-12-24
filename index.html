@@ -508,6 +508,7 @@ html.dark .vp-lang { background: #2d1a1f; } html.dark .vp-lang button { color: #
 .pc-tabs, .pc-body { overscroll-behavior: contain; }
 .pc-x { flex: none; }
 </style>
+<link rel="stylesheet" href="forms.css?v=1">
 <link rel="stylesheet" href="tailwind.css?v=2" data-tw>
 <script>
   /* Styles ship precompiled in tailwind.css (see BUILD.md). The runtime builder is loaded only for phones stuck in
@@ -710,12 +711,12 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
         <!-- LOG IN -->
         <form id="login-form" class="space-y-3">
           <div>
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Email</label>
-            <input id="login-email" name="email" autocomplete="username" type="email" required placeholder="you@gmail.com" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><p id="login-email-hint" class="hidden text-xs text-slate-500 dark:text-slate-400 mt-1">Teachers use their DepEd email. If it does not work, the admin can add your Gmail.</p>
+            <label class="field-label">Email</label>
+            <input id="login-email" name="email" autocomplete="username" type="email" required placeholder="you@gmail.com" class="field"><p id="login-email-hint" class="hidden text-xs text-slate-500 dark:text-slate-400 mt-1">Teachers use their DepEd email. If it does not work, the admin can add your Gmail.</p>
           </div>
           <div>
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Password</label>
-            <input id="login-password" name="password" autocomplete="current-password" type="password" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+            <label class="field-label">Password</label>
+            <input id="login-password" name="password" autocomplete="current-password" type="password" required class="field">
           </div>
           <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2.5">
             <i data-lucide="log-in" class="w-4 h-4"></i>Log in
@@ -725,22 +726,22 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
 
         <!-- RESET PASSWORD -->
         <form id="reset-form" class="space-y-3 hidden">
-          <p class="text-xs text-slate-500 dark:text-slate-400">Enter your email. We will send you a link to choose a new password.</p>
+          <p class="note">Enter your email. We will send you a link to choose a new password.</p>
           <div>
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Email</label>
-            <input id="reset-email" type="email" required placeholder="you@gmail.com" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+            <label class="field-label">Email</label>
+            <input id="reset-email" type="email" required placeholder="you@gmail.com" class="field">
           </div>
           <div id="reset-idnum-wrap">
-            <label id="reset-idnum-label" class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Teacher ID</label>
-            <input id="reset-idnum" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+            <label id="reset-idnum-label" class="field-label">Teacher ID</label>
+            <input id="reset-idnum" type="text" class="field">
           </div>
           <div>
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">New password</label>
-            <input id="reset-password" type="password" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+            <label class="field-label">New password</label>
+            <input id="reset-password" type="password" class="field">
           </div>
           <div>
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Confirm new password</label>
-            <input id="reset-password-confirm" type="password" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+            <label class="field-label">Confirm new password</label>
+            <input id="reset-password-confirm" type="password" class="field">
           </div>
           <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2.5">
             <i data-lucide="key-round" class="w-4 h-4"></i>Send reset link
@@ -751,39 +752,39 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
         <!-- SIGN UP -->
         <form id="signup-form" class="space-y-3 hidden">
           <div>
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Full name</label>
-            <input id="signup-name" type="text" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+            <label class="field-label">Full name</label>
+            <input id="signup-name" type="text" required class="field">
           </div>
           <div>
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Email</label>
-            <input id="signup-email" name="email" autocomplete="username" type="email" required placeholder="you@gmail.com" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><p id="signup-email-hint" class="hidden text-xs text-slate-500 dark:text-slate-400 mt-1">Teachers use their DepEd email. If it does not work, the admin can add your Gmail.</p>
+            <label class="field-label">Email</label>
+            <input id="signup-email" name="email" autocomplete="username" type="email" required placeholder="you@gmail.com" class="field"><p id="signup-email-hint" class="hidden text-xs text-slate-500 dark:text-slate-400 mt-1">Teachers use their DepEd email. If it does not work, the admin can add your Gmail.</p>
           </div>
           <div id="signup-idnum-wrap">
-            <label id="signup-idnum-label" class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Teacher ID</label>
-            <input id="signup-idnum" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+            <label id="signup-idnum-label" class="field-label">Teacher ID</label>
+            <input id="signup-idnum" type="text" class="field">
           </div>
           <div id="signup-sex-wrap" class="hidden">
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="signup-sex">Sex</label>
-            <select id="signup-sex" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><option value="">Choose…</option><option value="M">Male</option><option value="F">Female</option></select>
+            <label class="field-label" for="signup-sex">Sex</label>
+            <select id="signup-sex" class="field"><option value="">Choose…</option><option value="M">Male</option><option value="F">Female</option></select>
           </div>
           <div id="signup-class-wrap" class="hidden grid grid-cols-2 gap-3">
             <div>
-              <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="signup-grade">Grade level</label>
-              <select id="signup-grade" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select>
+              <label class="field-label" for="signup-grade">Grade level</label>
+              <select id="signup-grade" class="field"></select>
             </div>
             <div>
-              <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="signup-section">Section</label>
-              <select id="signup-section" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select>
+              <label class="field-label" for="signup-section">Section</label>
+              <select id="signup-section" class="field"></select>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Password</label>
-              <input id="signup-password" name="password" autocomplete="new-password" type="password" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+              <label class="field-label">Password</label>
+              <input id="signup-password" name="password" autocomplete="new-password" type="password" required class="field">
             </div>
             <div>
-              <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Confirm</label>
-              <input id="signup-password-confirm" autocomplete="new-password" type="password" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+              <label class="field-label">Confirm</label>
+              <input id="signup-password-confirm" autocomplete="new-password" type="password" required class="field">
             </div>
           </div>
           <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2.5">
@@ -795,7 +796,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
         <div id="admin-access-link-wrap" class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 text-center">
           <button id="admin-access-link" type="button" class="text-xs font-medium text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300">Principal / Head Teacher? Admin access</button>
           <div id="admin-access-form" class="hidden mt-3 space-y-2 text-left">
-            <input id="admin-access-password" type="password" placeholder="Admin password" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+            <input id="admin-access-password" type="password" placeholder="Admin password" class="field">
             <button id="admin-access-submit" type="button" class="w-full inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white hover:opacity-90 rounded-lg px-3 py-2">
               <i data-lucide="shield" class="w-4 h-4"></i>Continue as Admin
             </button>
@@ -921,7 +922,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
       <section data-view="dashboard" class="view-section active p-4 md:p-6 max-w-6xl mx-auto space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div>
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Subject and class</label>
+            <label class="field-label">Subject and class</label>
             <select id="dash-class-select" class="w-full sm:w-64 xl:w-96 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select>
             <p id="dash-period-hint" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5"></p>
             <button type="button" id="dash-follow" class="hidden mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Follow my schedule</button>
@@ -946,23 +947,23 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
           <div id="sched-card-t" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5"></div>
           <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Enrolled</p>
+              <p class="note">Enrolled</p>
               <p id="stat-enrolled" class="text-2xl font-semibold tabular-nums mt-1">0</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Present</p>
+              <p class="note">Present</p>
               <p id="stat-present" class="text-2xl font-semibold tabular-nums mt-1 text-emerald-600 dark:text-emerald-400">0</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Late</p>
+              <p class="note">Late</p>
               <p id="stat-late" class="text-2xl font-semibold tabular-nums mt-1 text-amber-600 dark:text-amber-400">0</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Cutting</p>
+              <p class="note">Cutting</p>
               <p id="stat-cutting" class="text-2xl font-semibold tabular-nums mt-1 text-rose-600 dark:text-rose-400">0</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Attendance rate</p>
+              <p class="note">Attendance rate</p>
               <p id="stat-rate" class="text-2xl font-semibold tabular-nums mt-1">0%</p>
             </div>
           </div>
@@ -998,13 +999,13 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
       <!-- ADMIN CONSOLE -->
       <section data-view="admin" class="view-section p-4 md:p-6 max-w-6xl mx-auto space-y-6">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-500 dark:text-slate-400">Teachers</p><p id="admin-stat-teachers" class="text-2xl font-semibold tabular-nums mt-1">0</p></div>
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-500 dark:text-slate-400">Students</p><p id="admin-stat-students" class="text-2xl font-semibold tabular-nums mt-1">0</p></div>
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-500 dark:text-slate-400">Sections</p><p id="admin-stat-classes" class="text-2xl font-semibold tabular-nums mt-1">0</p></div>
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"><p class="text-xs text-slate-500 dark:text-slate-400">Teachers with a schedule</p><p id="admin-stat-sched" class="text-2xl font-semibold tabular-nums mt-1">0</p></div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"><p class="note">Teachers</p><p id="admin-stat-teachers" class="text-2xl font-semibold tabular-nums mt-1">0</p></div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"><p class="note">Students</p><p id="admin-stat-students" class="text-2xl font-semibold tabular-nums mt-1">0</p></div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"><p class="note">Sections</p><p id="admin-stat-classes" class="text-2xl font-semibold tabular-nums mt-1">0</p></div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4"><p class="note">Teachers with a schedule</p><p id="admin-stat-sched" class="text-2xl font-semibold tabular-nums mt-1">0</p></div>
         </div>
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
-          <div><p class="text-xs text-slate-500 dark:text-slate-400">Now running</p><p id="admin-term-chip" class="text-lg font-semibold"></p></div>
+          <div><p class="note">Now running</p><p id="admin-term-chip" class="text-lg font-semibold"></p></div>
           <button type="button" data-goto="admin-schedule" class="inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Change term or upload the schedule</button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1017,10 +1018,10 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
       <section data-view="admin-schedule" class="view-section p-4 md:p-6 max-w-6xl mx-auto space-y-5">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <h2 class="text-sm font-semibold">School year and term</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Grades 7 to 10 keep the same schedule all year. Grades 11 and 12 follow the term you pick here. Teachers and students see the change right away.</p>
+          <p class="note">Grades 7 to 10 keep the same schedule all year. Grades 11 and 12 follow the term you pick here. Teachers and students see the change right away.</p>
           <div class="flex flex-wrap items-end gap-3 mt-3">
-            <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="ad-term">Current term</label><select id="ad-term" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></div>
-            <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="ad-year">School year</label><input id="ad-year" type="text" placeholder="2026-2027" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
+            <div><label class="field-label" for="ad-term">Current term</label><select id="ad-term" class="field"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></div>
+            <div><label class="field-label" for="ad-year">School year</label><input id="ad-year" type="text" placeholder="2026-2027" class="field"></div>
             <button type="button" id="ad-term-save" class="inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Save</button>
             <button type="button" data-ad-tab="upload" class="inline-flex items-center justify-center gap-1.5 text-sm font-medium border border-indigo-300 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-lg px-3 py-2 hover:bg-indigo-50 dark:hover:bg-indigo-950/30"><i data-lucide="upload" class="w-4 h-4"></i>Upload the school schedule</button>
           </div>
@@ -1030,7 +1031,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 mb-4 md:mb-6" id="live-board-card">
           <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
             <div><h2 class="text-sm font-semibold">Live teacher schedule</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Where each teacher should be right now, from their saved schedule. Updates every 30 seconds and works offline.</p></div>
+            <p class="note">Where each teacher should be right now, from their saved schedule. Updates every 30 seconds and works offline.</p></div>
             <div class="text-right"><p id="live-clock" class="text-lg font-semibold tabular-nums leading-none"></p><p id="live-day" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1"></p></div>
           </div>
           <div id="live-summary" class="flex flex-wrap gap-2 my-3"></div>
@@ -1041,17 +1042,17 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
         </div>
         <div id="ad-p-teachers" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-            <div class="sm:col-span-2"><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="ad-t-sel">Teacher</label><select id="ad-t-sel" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></div>
-            <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="ad-t-term">Show</label><select id="ad-t-term" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></div>
-            <div class="sm:col-span-2"><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="ad-t-adv">Advisory class</label><select id="ad-t-adv" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></div>
+            <div class="sm:col-span-2"><label class="field-label" for="ad-t-sel">Teacher</label><select id="ad-t-sel" class="field"></select></div>
+            <div><label class="field-label" for="ad-t-term">Show</label><select id="ad-t-term" class="field"></select></div>
+            <div class="sm:col-span-2"><label class="field-label" for="ad-t-adv">Advisory class</label><select id="ad-t-adv" class="field"></select></div>
             <div class="flex items-end"><button type="button" id="ad-t-add" class="inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2 w-full">Add a period</button></div>
           </div>
           <div id="ad-t-list"></div>
         </div>
         <div id="ad-p-sections" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-            <div class="sm:col-span-2"><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="ad-s-sel">Section</label><select id="ad-s-sel" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></div>
-            <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="ad-s-term">Show</label><select id="ad-s-term" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></div>
+            <div class="sm:col-span-2"><label class="field-label" for="ad-s-sel">Section</label><select id="ad-s-sel" class="field"></select></div>
+            <div><label class="field-label" for="ad-s-term">Show</label><select id="ad-s-term" class="field"></select></div>
           </div>
           <div class="mb-3"><button type="button" id="ad-s-add" class="inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Add a period to this section</button></div>
           <div id="ad-s-list"></div>
@@ -1060,7 +1061,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
           <div id="alt-status"></div>
           <div id="alt-upload" class="mt-5 border-t border-slate-200 dark:border-slate-800 pt-4">
             <h2 class="text-sm font-semibold">Add a schedule</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Upload a picture, PDF, Excel or CSV of a new class program (like the heat-index one), or make your own here. It is saved in the list above and does nothing until you turn it on.</p>
+            <p class="note note-gap">Upload a picture, PDF, Excel or CSV of a new class program (like the heat-index one), or make your own here. It is saved in the list above and does nothing until you turn it on.</p>
             <label class="block text-sm font-medium mb-1" for="alt-file">Picture or file</label>
             <input type="file" id="alt-file" accept="image/*,.pdf,.xlsx,.xlsm,.csv,.tsv" class="block w-full text-sm mb-2">
             <p id="alt-note" class="text-xs text-slate-500 dark:text-slate-400 min-h-[1rem]"></p>
@@ -1072,12 +1073,12 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
         <div id="ad-p-upload" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">Step 1</p>
           <h2 class="text-sm font-semibold">What term is it now?</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Pick the current term first. Teachers and students switch to it right away on every device.</p>
+          <p class="note note-gap">Pick the current term first. Teachers and students switch to it right away on every device.</p>
           <div id="ad-term-pick" class="grid grid-cols-3 gap-2 max-w-md mb-5"></div>
           <div id="ad-step2" class="hidden">
             <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">Step 2</p>
             <h2 class="text-sm font-semibold">Upload the schedule</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Choose any Excel file (.xlsx) or CSV file with the school schedule. It can be the Individual Teacher's Program, a list with one class period per row (teacher, subject, grade, section, day, start, end), or one timetable per teacher. You see a preview first, and nothing is saved until you press Import. After that you can edit every period in the By teacher and By section tabs.</p>
+            <p class="note note-gap">Choose any Excel file (.xlsx) or CSV file with the school schedule. It can be the Individual Teacher's Program, a list with one class period per row (teacher, subject, grade, section, day, start, end), or one timetable per teacher. You see a preview first, and nothing is saved until you press Import. After that you can edit every period in the By teacher and By section tabs.</p>
             <input id="ad-file" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="w-full text-sm">
             <button type="button" id="ad-template" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline mt-2">Download a blank template</button>
             <div class="mt-4 border-t border-slate-200 dark:border-slate-800 pt-3">
@@ -1096,7 +1097,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
       <section data-view="admin-people" class="view-section p-4 md:p-6 max-w-6xl mx-auto space-y-6">
         <div class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 rounded-xl p-5">
           <h2 class="text-sm font-semibold">Delete accounts</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Remove many accounts at once. The uploaded school schedule stays, and each teacher's periods are ready again when they sign up.</p>
+          <p class="note note-gap">Remove many accounts at once. The uploaded school schedule stays, and each teacher's periods are ready again when they sign up.</p>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="adm-del-all-teachers" class="inline-flex items-center justify-center gap-1.5 text-sm font-medium border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 rounded-lg px-3 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/30">Delete all teachers</button>
             <button type="button" id="adm-del-all-students" class="inline-flex items-center justify-center gap-1.5 text-sm font-medium border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 rounded-lg px-3 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/30">Delete all students</button>
@@ -1127,7 +1128,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
           </div>
           <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
             <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
-              <div><h2 class="text-sm font-semibold">Student directory</h2><p id="admin-students-count" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
+              <div><h2 class="text-sm font-semibold">Student directory</h2><p id="admin-students-count" class="note"></p></div>
               <input id="admin-students-q" type="search" placeholder="Search name or LRN" class="w-full sm:w-64 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
             </div>
             <div id="admin-students-list" class="space-y-5"></div>
@@ -1139,30 +1140,30 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
       <section data-view="admin-counsel" class="view-section p-4 md:p-6 max-w-6xl mx-auto space-y-6">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 max-w-xl">
           <h2 class="text-sm font-semibold">Guidance counselor</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Enter the email of the counselor's teacher account. Only this teacher sees the Counseling menu, and students can send check-ins and appointment requests to them.</p>
-          <div class="flex gap-2"><input id="adm-counselor" type="email" placeholder="counselor@gmail.com" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><button id="adm-counselor-save" class="shrink-0 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Save</button></div>
+          <p class="note note-gap">Enter the email of the counselor's teacher account. Only this teacher sees the Counseling menu, and students can send check-ins and appointment requests to them.</p>
+          <div class="flex gap-2"><input id="adm-counselor" type="email" placeholder="counselor@gmail.com" class="field"><button id="adm-counselor-save" class="shrink-0 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Save</button></div>
           <p id="adm-counselor-note" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2"></p>
           <label class="block text-xs font-medium mt-4 mb-1" for="adm-slots">Appointment times (24-hour, separated by commas)</label>
-          <input id="adm-slots" type="text" placeholder="08:30, 09:30, 10:30, 13:30, 14:30, 15:30" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+          <input id="adm-slots" type="text" placeholder="08:30, 09:30, 10:30, 13:30, 14:30, 15:30" class="field">
           <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Saved with the Save button above. Students pick from these on weekdays.</p>
         </div>
 
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 max-w-xl">
           <h2 class="text-sm font-semibold">Teacher wellness inbox (principal)</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Messages and survey results that teachers chose to send to the principal. Only you can read them here, after typing the admin password. Nobody else, including other teachers, can see them.</p>
-          <div class="flex gap-2"><input id="adm-wi-pw" type="password" autocomplete="off" placeholder="Admin password" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><button id="adm-wi-load" class="shrink-0 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Open inbox</button></div>
+          <p class="note note-gap">Messages and survey results that teachers chose to send to the principal. Only you can read them here, after typing the admin password. Nobody else, including other teachers, can see them.</p>
+          <div class="flex gap-2"><input id="adm-wi-pw" type="password" autocomplete="off" placeholder="Admin password" class="field"><button id="adm-wi-load" class="shrink-0 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Open inbox</button></div>
           <div id="adm-wi-list" class="mt-4"></div>
         </div>
 
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 max-w-xl">
           <h2 class="text-sm font-semibold">Survey email receiver</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">The Gmail that receives students' survey results (Excel file). Change it here when the guidance office changes. It is saved safely on the server, not in the shared school data.</p>
+          <p class="note note-gap">The Gmail that receives students' survey results (Excel file). Change it here when the guidance office changes. It is saved safely on the server, not in the shared school data.</p>
           <label class="block text-xs font-medium mb-1" for="adm-recv">Receiver email</label>
-          <input id="adm-recv" type="email" placeholder="guidance@gmail.com" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+          <input id="adm-recv" type="email" placeholder="guidance@gmail.com" class="field">
           <label class="block text-xs font-medium mt-3 mb-1" for="adm-recv-p">Principal email (receives teachers' results sent to the principal)</label>
-          <input id="adm-recv-p" type="email" placeholder="principal@gmail.com" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+          <input id="adm-recv-p" type="email" placeholder="principal@gmail.com" class="field">
           <label class="block text-xs font-medium mt-3 mb-1" for="adm-recv-pw">Admin password (to confirm)</label>
-          <div class="flex gap-2"><input id="adm-recv-pw" type="password" autocomplete="off" placeholder="Admin password" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><button id="adm-recv-save" class="shrink-0 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Save</button></div>
+          <div class="flex gap-2"><input id="adm-recv-pw" type="password" autocomplete="off" placeholder="Admin password" class="field"><button id="adm-recv-save" class="shrink-0 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Save</button></div>
           <button id="adm-recv-load" class="text-xs text-indigo-600 dark:text-indigo-400 mt-2 underline">Show current receiver</button>
           <p id="adm-recv-note" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">Emails are sent through Brevo from the verified sender. Email is not a fully private channel, so use a Gmail the guidance office controls.</p>
         </div>
@@ -1175,8 +1176,8 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
           <h2 class="text-sm font-semibold">Attendance records</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pick the grade level and section you teach to see the saved days.</p>
           <div class="grid grid-cols-2 gap-2 mt-3">
-            <label class="text-xs text-slate-500 dark:text-slate-400">Grade level<select id="rec-grade" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></label>
-            <label class="text-xs text-slate-500 dark:text-slate-400">Section<select id="rec-section" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></label>
+            <label class="note">Grade level<select id="rec-grade" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></label>
+            <label class="note">Section<select id="rec-section" class="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></label>
           </div>
         </div>
         <div id="rec-body"></div>
@@ -1185,7 +1186,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
       <section data-view="scanner" class="view-section p-4 md:p-6 max-w-4xl mx-auto space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div>
-            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Scanning for subject and class</label>
+            <label class="field-label">Scanning for subject and class</label>
             <select id="scanner-class-select" class="w-full sm:w-64 xl:w-96 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select>
             <p id="scanner-period-hint" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5"></p>
             <button type="button" id="scanner-follow" class="hidden mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Follow my schedule</button>
@@ -1296,7 +1297,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
         </div>
 
         <div class="space-y-2">
-          <p class="text-xs text-slate-500 dark:text-slate-400">Class list for this session: mark students by hand, record cutting, and confirm classmate check-ins.</p>
+          <p class="note">Class list for this session: mark students by hand, record cutting, and confirm classmate check-ins.</p>
           <div id="attend-card" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5"></div>
         </div>
       </section>
@@ -1363,29 +1364,29 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
             <form id="student-id-form" class="space-y-3">
               <input type="hidden" id="sid-editing-id">
               <div>
-                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Full name</label>
-                <input required id="sid-name" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+                <label class="field-label">Full name</label>
+                <input required id="sid-name" type="text" class="field">
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Student ID / LRN</label>
-                  <input required id="sid-studentid" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+                  <label class="field-label">Student ID / LRN</label>
+                  <input required id="sid-studentid" type="text" class="field">
                 </div>
                 <div style="display:none">
-                  <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Section</label>
-                  <input id="sid-section" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+                  <label class="field-label">Section</label>
+                  <input id="sid-section" type="text" class="field">
                 </div>
               </div>
               <div>
-                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Class</label>
-                <select required id="sid-class" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select>
+                <label class="field-label">Class</label>
+                <select required id="sid-class" class="field"></select>
               </div>
               <div>
-                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Sex</label>
-                <select id="sid-sex" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><option value="">Not set</option><option value="M">Male</option><option value="F">Female</option></select>
+                <label class="field-label">Sex</label>
+                <select id="sid-sex" class="field"><option value="">Not set</option><option value="M">Male</option><option value="F">Female</option></select>
               </div>
               <div>
-                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Photo (optional)</label>
+                <label class="field-label">Photo (optional)</label>
                 <input id="sid-photo" type="file" accept="image/*" class="w-full text-sm">
               </div>
               <div class="flex gap-2 pt-1">
@@ -1442,7 +1443,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
       <section data-view="attendance" class="view-section p-4 md:p-6 max-w-3xl mx-auto space-y-6">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
               <h3 class="text-sm font-semibold mb-3">Check in with a session code</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Scan the QR code your teacher is showing to mark yourself present for today.</p>
+              <p class="note note-gap">Scan the QR code your teacher is showing to mark yourself present for today.</p>
               <div id="checkin-reader" class="hidden rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 aspect-square max-w-xs mx-auto"></div>
               <div class="flex gap-2 justify-center mt-3">
                 <button id="checkin-start" class="inline-flex items-center gap-1.5 text-sm font-medium bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white hover:opacity-90 rounded-lg px-4 py-2">
@@ -1462,7 +1463,7 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
       <section data-view="subjects" class="view-section p-4 md:p-6 max-w-3xl mx-auto space-y-6">
         <div id="my-subjects-card" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <h2 class="text-sm font-semibold">My subjects</h2>
-          <p id="ms-sub" class="text-xs text-slate-500 dark:text-slate-400"></p>
+          <p id="ms-sub" class="note"></p>
           <div class="mt-3 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-3">
             <p class="text-xs font-medium mb-2">Upload your timetable (Excel or picture)</p>
             <input id="ms-file" type="file" accept=".xlsx,.xls,.csv,.txt,image/*,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="w-full text-sm">
@@ -1474,8 +1475,8 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
             <input id="ms-subject" required placeholder="Subject, like Physical Science" class="col-span-2 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
             <input id="ms-teacher" placeholder="Teacher (optional)" class="col-span-2 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
             <select id="ms-day" class="col-span-2 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option></select>
-            <div><label class="text-[11px] text-slate-500 dark:text-slate-400">Start</label><input id="ms-start" type="time" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
-            <div><label class="text-[11px] text-slate-500 dark:text-slate-400">End</label><input id="ms-end" type="time" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
+            <div><label class="text-[11px] text-slate-500 dark:text-slate-400">Start</label><input id="ms-start" type="time" required class="field"></div>
+            <div><label class="text-[11px] text-slate-500 dark:text-slate-400">End</label><input id="ms-end" type="time" required class="field"></div>
             <button type="submit" class="col-span-2 inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white hover:opacity-90 rounded-lg px-3 py-2">Add subject</button>
           </form>
           <div id="ms-list" class="mt-4 space-y-1.5"></div>
@@ -1491,8 +1492,8 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
       <section data-view="teachers" class="view-section p-4 md:p-6 max-w-3xl mx-auto space-y-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <h2 class="text-sm font-semibold">Teachers</h2>
-          <p id="tch-sub" class="text-xs text-slate-500 dark:text-slate-400 mb-3"></p>
-          <input id="tch-search" type="search" placeholder="Search by name, subject or grade" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+          <p id="tch-sub" class="note note-gap"></p>
+          <input id="tch-search" type="search" placeholder="Search by name, subject or grade" class="field">
         </div>
         <div id="tch-list" class="space-y-3"></div>
       </section>
@@ -1530,31 +1531,31 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
             <div class="flex items-center gap-3">
               <img id="t-photo-preview" class="w-16 h-16 rounded-full object-cover bg-slate-100 dark:bg-slate-800 shrink-0" src="" alt="Your photo preview" width="64" height="64">
               <div class="min-w-0">
-                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Photo (optional)</label>
+                <label class="field-label">Photo (optional)</label>
                 <input id="t-photo" type="file" accept="image/*" class="w-full text-sm">
               </div>
             </div>
             <div>
-              <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Full name</label>
-              <input required id="t-name" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+              <label class="field-label">Full name</label>
+              <input required id="t-name" type="text" class="field">
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Email</label>
+                <label class="field-label">Email</label>
                 <input id="t-email" type="text" disabled class="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-sm px-3 py-2 opacity-80">
               </div>
               <div>
-                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Teacher ID</label>
-                <input id="t-teacherid" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+                <label class="field-label">Teacher ID</label>
+                <input id="t-teacherid" type="text" class="field">
               </div>
             </div>
             <div>
-              <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">School</label>
+              <label class="field-label">School</label>
               <input id="t-school" type="text" disabled class="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-sm px-3 py-2 opacity-80">
             </div>
             <div>
-              <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Advisory class (optional)</label>
-              <select id="t-advisory" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select>
+              <label class="field-label">Advisory class (optional)</label>
+              <select id="t-advisory" class="field"></select>
             </div>
             <button type="submit" class="inline-flex items-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">
               <i data-lucide="save" class="w-4 h-4"></i>Save profile
@@ -1574,12 +1575,12 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
               <option value="">Any day</option><option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option><option value="Thu">Thursday</option><option value="Fri">Friday</option>
             </select>
             <div>
-              <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Start</label>
-              <input id="t-sched-start" type="time" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+              <label class="field-label">Start</label>
+              <input id="t-sched-start" type="time" class="field">
             </div>
             <div>
-              <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">End</label>
-              <input id="t-sched-end" type="time" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+              <label class="field-label">End</label>
+              <input id="t-sched-end" type="time" class="field">
             </div>
             <button type="submit" class="col-span-2 inline-flex items-center justify-center gap-1.5 text-sm font-medium bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white hover:opacity-90 rounded-lg px-3 py-2">
               <i data-lucide="plus" class="w-4 h-4"></i>Add subject
@@ -1598,18 +1599,18 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
 
         <div class="admin-only-setting bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <h2 class="text-sm font-semibold mb-1">Cloud sync</h2>
-          <p id="cloud-status-settings" class="text-xs text-slate-500 dark:text-slate-400 mb-3">—</p>
+          <p id="cloud-status-settings" class="note note-gap">—</p>
           <button id="cloud-reconfigure" type="button" class="text-sm font-medium border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Change cloud connection</button>
         </div>
 
         <div class="staff-setting bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <h2 class="text-sm font-semibold mb-1">School term</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">The school has 3 terms. Students see their subjects for the current term.</p>
+          <p class="note note-gap">The school has 3 terms. Students see their subjects for the current term.</p>
           <div class="grid grid-cols-2 gap-3">
-            <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Current term</label>
-              <select id="set-term" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></div>
-            <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">School year</label>
-              <input id="set-year" type="text" placeholder="2025-2026" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
+            <div><label class="field-label">Current term</label>
+              <select id="set-term" class="field"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></div>
+            <div><label class="field-label">School year</label>
+              <input id="set-year" type="text" placeholder="2025-2026" class="field"></div>
           </div>
           <button id="set-save-term" class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Save term</button>
         </div>
@@ -1619,12 +1620,12 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
           <div class="space-y-3">
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Default session start time</label>
-                <input id="set-start-time" type="time" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+                <label class="field-label">Default session start time</label>
+                <input id="set-start-time" type="time" class="field">
               </div>
               <div>
-                <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Late threshold (minutes)</label>
-                <input id="set-late-threshold" type="number" min="0" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+                <label class="field-label">Late threshold (minutes)</label>
+                <input id="set-late-threshold" type="number" min="0" class="field">
               </div>
             </div>
             <button id="set-save-general" class="inline-flex items-center gap-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">
@@ -1695,12 +1696,12 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
     <form id="class-form" class="space-y-3">
       <input type="hidden" id="class-editing-id">
       <div>
-        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Class name</label>
-        <input required id="class-name" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2" placeholder="e.g. Grade 9 — Mathematics">
+        <label class="field-label">Class name</label>
+        <input required id="class-name" type="text" class="field" placeholder="e.g. Grade 9 — Mathematics">
       </div>
       <div>
-        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Section</label>
-        <input id="class-section" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2" placeholder="e.g. Section A">
+        <label class="field-label">Section</label>
+        <input id="class-section" type="text" class="field" placeholder="e.g. Section A">
       </div>
       <div class="flex gap-2 pt-2">
         <button type="submit" class="flex-1 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Save class</button>
@@ -1717,22 +1718,22 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
     <form id="student-form" class="space-y-3">
       <input type="hidden" id="student-editing-id">
       <div>
-        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Full name</label>
-        <input required id="student-name" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+        <label class="field-label">Full name</label>
+        <input required id="student-name" type="text" class="field">
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Student ID / LRN</label>
-          <input required id="student-sid" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+          <label class="field-label">Student ID / LRN</label>
+          <input required id="student-sid" type="text" class="field">
         </div>
         <div style="display:none">
-          <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Section</label>
-          <input id="student-section" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2">
+          <label class="field-label">Section</label>
+          <input id="student-section" type="text" class="field">
         </div>
       </div>
       <div>
-        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">Class</label>
-        <select id="student-class-id" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select>
+        <label class="field-label">Class</label>
+        <select id="student-class-id" class="field"></select>
       </div>
       <div class="flex gap-2 pt-2">
         <button type="submit" class="flex-1 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Save student</button>
@@ -1746,12 +1747,12 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
 <div id="modal-edit-student" class="hidden fixed inset-0 z-40 bg-slate-950/40 flex items-center justify-center p-4">
   <form id="edit-student-form" class="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3">
     <h3 class="text-sm font-semibold">Edit student</h3>
-    <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="edit-student-name">Name</label>
-      <input id="edit-student-name" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
-    <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="edit-student-lrn">LRN</label>
-      <input id="edit-student-lrn" type="text" inputmode="numeric" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
-    <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="edit-student-class">Section</label>
-      <select id="edit-student-class" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></select></div>
+    <div><label class="field-label" for="edit-student-name">Name</label>
+      <input id="edit-student-name" type="text" class="field"></div>
+    <div><label class="field-label" for="edit-student-lrn">LRN</label>
+      <input id="edit-student-lrn" type="text" inputmode="numeric" class="field"></div>
+    <div><label class="field-label" for="edit-student-class">Section</label>
+      <select id="edit-student-class" class="field"></select></div>
     <div class="flex gap-2 justify-end">
       <button type="button" data-close-modal="modal-edit-student" class="text-sm font-medium border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
       <button type="submit" class="text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">Save</button>
@@ -1793,14 +1794,14 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
     <div class="flex items-center gap-3">
       <img id="add-teacher-photo-preview" class="w-16 h-16 rounded-full object-cover bg-slate-100 dark:bg-slate-800 shrink-0" src="" alt="Teacher photo preview" width="64" height="64">
       <div class="min-w-0 flex-1">
-        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="add-teacher-photo">Profile picture (optional)</label>
+        <label class="field-label" for="add-teacher-photo">Profile picture (optional)</label>
         <input id="add-teacher-photo" type="file" accept="image/*" class="w-full text-xs">
       </div>
     </div>
-    <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="add-teacher-name">Full name</label>
-      <input id="add-teacher-name" type="text" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
-    <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="add-teacher-email">Email (optional, DepEd or Gmail)</label>
-      <input id="add-teacher-email" type="email" placeholder="name@deped.gov.ph or name@gmail.com" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
+    <div><label class="field-label" for="add-teacher-name">Full name</label>
+      <input id="add-teacher-name" type="text" required class="field"></div>
+    <div><label class="field-label" for="add-teacher-email">Email (optional, DepEd or Gmail)</label>
+      <input id="add-teacher-email" type="email" placeholder="name@deped.gov.ph or name@gmail.com" class="field"></div>
     <label class="flex items-center gap-2 text-sm"><input id="add-teacher-sub" type="checkbox" class="rounded"> This is a substitute teacher</label>
     <p class="text-[11px] text-slate-500 dark:text-slate-400">If they have an email, they can sign up with it later and their profile is attached to the new account.</p>
     <div class="flex gap-2 justify-end">
@@ -1812,10 +1813,10 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
 <div id="modal-cover" class="hidden fixed inset-0 z-40 bg-slate-950/40 flex items-center justify-center p-4">
   <form id="cover-form" class="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3">
     <h3 class="text-sm font-semibold">Leave and substitutes</h3>
-    <p class="text-xs text-slate-500 dark:text-slate-400" id="cover-name"></p>
+    <p class="note" id="cover-name"></p>
     <label class="flex items-center gap-2 text-sm"><input id="cover-sub" type="checkbox" class="rounded"> This is a substitute teacher</label>
     <label class="flex items-center gap-2 text-sm"><input id="cover-leave" type="checkbox" class="rounded"> On leave</label>
-    <div id="cover-dates" class="hidden grid grid-cols-2 gap-2"><label class="text-xs text-slate-500 dark:text-slate-400">From<input id="cover-from" type="date" class="mt-1 w-full text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5"></label><label class="text-xs text-slate-500 dark:text-slate-400">Until<input id="cover-to" type="date" class="mt-1 w-full text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5"></label><p class="col-span-2 text-[11px] text-slate-500 dark:text-slate-400">One day only? Use the same date in both. Leave them empty to keep the leave going until you turn it off.</p></div>
+    <div id="cover-dates" class="hidden grid grid-cols-2 gap-2"><label class="note">From<input id="cover-from" type="date" class="mt-1 w-full text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5"></label><label class="note">Until<input id="cover-to" type="date" class="mt-1 w-full text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5"></label><p class="col-span-2 text-[11px] text-slate-500 dark:text-slate-400">One day only? Use the same date in both. Leave them empty to keep the leave going until you turn it off.</p></div>
     <div id="cover-subs-wrap" class="hidden">
       <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Substitutes covering this teacher</p>
       <div id="cover-subs" class="max-h-56 overflow-y-auto space-y-1 rounded-lg border border-slate-200 dark:border-slate-800 p-2"></div>
@@ -1833,15 +1834,15 @@ html body .rounded-t-2xl.overflow-hidden.relative p:nth-child(1){letter-spacing:
     <div class="flex items-center gap-3">
       <img id="edit-teacher-photo-preview" class="w-16 h-16 rounded-full object-cover bg-slate-100 dark:bg-slate-800 shrink-0" src="" alt="Teacher photo preview" width="64" height="64">
       <div class="min-w-0 flex-1">
-        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="edit-teacher-photo">Profile picture</label>
+        <label class="field-label" for="edit-teacher-photo">Profile picture</label>
         <input id="edit-teacher-photo" type="file" accept="image/*" class="w-full text-xs">
         <button type="button" id="edit-teacher-photo-clear" class="text-xs text-rose-600 dark:text-rose-400 mt-1 underline underline-offset-2">Remove picture</button>
       </div>
     </div>
-    <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="edit-teacher-name">Name</label>
-      <input id="edit-teacher-name" type="text" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
-    <div><label class="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1" for="edit-teacher-email">Email (DepEd or Gmail)</label>
-      <input id="edit-teacher-email" type="email" placeholder="name@deped.gov.ph or name@gmail.com" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm px-3 py-2"></div>
+    <div><label class="field-label" for="edit-teacher-name">Name</label>
+      <input id="edit-teacher-name" type="text" class="field"></div>
+    <div><label class="field-label" for="edit-teacher-email">Email (DepEd or Gmail)</label>
+      <input id="edit-teacher-email" type="email" placeholder="name@deped.gov.ph or name@gmail.com" class="field"></div>
     <p id="edit-teacher-note" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
     <div class="flex gap-2 justify-end">
       <button type="button" data-close-modal="modal-edit-teacher" class="text-sm font-medium border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>

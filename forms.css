@@ -1,0 +1,10 @@
+/* Form fields, their labels and the small grey notes under them. */
+.field { width: 100%; padding: .5rem .75rem; font-size: .875rem; line-height: 1.25rem; background: #fff; border: 1px solid rgb(208 202 200); border-radius: .375rem; }
+.field-label { display: block; margin-bottom: .25rem; font-size: .75rem; line-height: 1rem; font-weight: 500; color: rgb(110 104 102); }
+.note { font-size: .75rem; line-height: 1rem; color: rgb(110 104 102); }
+.note-gap { margin-bottom: .75rem; }
+.dark .field { background: rgb(26 23 22); border-color: rgb(60 56 54); }
+.dark .field-label, .dark .note { color: rgb(157 151 149); }
+/* On the maroon sign-in sheet. */
+html :is(#screen-login .bg-white.rounded-xl, #screen-start [id^="start-step"]) :is(.field-label, .note) { color: rgba(255,255,255,.82) !important; }
+#screen-login .bg-white.rounded-xl .field { border-color: rgba(255,255,255,.2) !important; }
