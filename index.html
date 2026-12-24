@@ -1916,7 +1916,25 @@ const SUPABASE_URL = 'https://ykthfmzsuornsqlpcfzc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_G7nHXilIuAdXBiG7CpeeDg_s-YLiEvw';
 let sb = null, cloudDocRef = null, cloudApplyingRemote = false, cloudWriteTimer = null;
 function getCloudConfig() { return true; }
+// Ids of attendance records this device has already held, so a saved copy can tell "new from another phone" from "removed here".
+const sjSeen = new Set();
+function sjMarkSeen(d) { ['logs', 'sessions'].forEach(k => ((d && d[k]) || []).forEach(x => { if (x && x.id) sjSeen.add(x.id); })); }
+function sjKeepOthers(remote) {
+  let added = false;
+  ['sessions', 'logs'].forEach(k => {
+    DB[k] = DB[k] || [];
+    const have = new Set(DB[k].map(x => x.id));
+    (remote[k] || []).forEach(x => {
+      if (!x || !x.id || have.has(x.id) || sjSeen.has(x.id)) return;
+      if (k === 'logs' && x.status === 'pending' && DB.logs.some(l => l.sessionId === x.sessionId && l.studentId === x.studentId)) return;
+      DB[k].push(x); have.add(x.id); added = true;
+    });
+  });
+  sjMarkSeen(DB);
+  return added;
+}
 function applyRemote(d) {
+  sjMarkSeen(d);
   cloudApplyingRemote = true;
   DB = Object.assign(defaultDB(), d); normalizeDB();
   cloudApplyingRemote = false;
@@ -2044,7 +2062,8 @@ function pushToCloud() {
         const cs = cur.data.data.settings || {};
         // The term the admin chose is newer than this device's copy: keep it, so an old copy never sets the term back.
         if ((cs.termAt || 0) > (DB.settings.termAt || 0)) { DB.settings.currentTerm = Number(cs.currentTerm) || DB.settings.currentTerm; DB.settings.schoolYear = cs.schoolYear || DB.settings.schoolYear; DB.settings.termAt = cs.termAt; setTimeout(() => { try { refreshAfterRemoteChange(); } catch (e) {} }, 0); }
-        if (cloudKeepNewAccounts(cur.data.data) || (cs.termAt || 0) > 0) { try { localStorage.setItem(DB_KEY, JSON.stringify(dbNoAuth())); } catch (e) {} }
+        const keptOthers = sjKeepOthers(cur.data.data);
+        if (cloudKeepNewAccounts(cur.data.data) || keptOthers || (cs.termAt || 0) > 0) { try { localStorage.setItem(DB_KEY, JSON.stringify(dbNoAuth())); } catch (e) {} }
       }
     } catch (e) {}
     let admPw = ''; try { admPw = (DB.auth && DB.auth.role === 'admin' && sessionStorage.getItem('sj_adm')) || ''; } catch (e) {}
@@ -2783,10 +2802,11 @@ function renderSessionQR(classId, slotId) {
   const session = getOrCreateSession(classId, slotId);
   const payload = ['ATTENDLY', 'SESSION', classId, session.date, session.sessionKey, session.id].join('|');
   const container = document.getElementById('session-qr');
-  if (container.dataset.payload !== payload || !container.firstChild) {
+  const stamped = attStamp(payload);
+  if (container.dataset.payload !== stamped || !container.firstChild) {
     container.innerHTML = '';
-    new QRCode(container, { text: attLink(payload), width: 208, height: 208, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
-    container.dataset.payload = payload;
+    new QRCode(container, { text: attLink(stamped), width: 208, height: 208, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    container.dataset.payload = stamped;
   }
   document.getElementById('session-code').textContent = session.sessionKey.slice(-6).toUpperCase();
   document.getElementById('session-start-time').value = session.startTime;
@@ -2812,7 +2832,7 @@ function drawFullQr() {
   ['qr-full-title', 'qr-full-sub', 'qr-full-code', 'qr-full-hint'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = fill ? 'none' : ''; });
   const ctl = document.getElementById('qr-full-ctl'); if (ctl) { ctl.style.position = fill ? 'fixed' : ''; ctl.style.top = fill ? '8px' : ''; ctl.style.right = fill ? '8px' : ''; ctl.style.opacity = fill ? '.55' : ''; ctl.style.margin = fill ? '0' : ''; }
   // Level L keeps the squares as big as possible so the code scans from across the room.
-  new QRCode(box, { text: attLink(['ATTENDLY', 'SESSION', curPeriod.classId, session.date, session.sessionKey, session.id, (session.subject || '').replace(/\|/g, ' '), session.startTime || '', session.slotId || '', ((session.slotId && findSlot(session.slotId) ? findSlot(session.slotId).entry.classIds : null) || []).join(',')].join('|')), width: size, height: size, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.L });
+  new QRCode(box, { text: attLink(attStamp(['ATTENDLY', 'SESSION', curPeriod.classId, session.date, session.sessionKey, session.id, (session.subject || '').replace(/\|/g, ' '), session.startTime || '', session.slotId || '', ((session.slotId && findSlot(session.slotId) ? findSlot(session.slotId).entry.classIds : null) || []).join(',')].join('|'))), width: size, height: size, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.L });
   document.getElementById('qr-full-title').textContent = session.subject || 'Attendance';
   document.getElementById('qr-full-sub').textContent = classLabel(curPeriod.classId);
   document.getElementById('qr-full-code').textContent = session.sessionKey.slice(-6).toUpperCase();
@@ -2832,6 +2852,12 @@ document.getElementById('qr-smaller').addEventListener('click', e => { e.stopPro
 document.getElementById('qr-close').addEventListener('click', e => { e.stopPropagation(); closeFullQr(); });
 document.getElementById('qr-full').addEventListener('click', closeFullQr);
 window.addEventListener('resize', () => { const f = document.getElementById('qr-full'); if (f && f.style.display === 'flex') drawFullQr(); });
+let qrTick = 0;
+setInterval(() => { try {
+  const t = Math.floor(sjNowMs() / 20000); if (t === qrTick || !DB.auth || DB.auth.role !== 'teacher') return; qrTick = t;
+  const f = document.getElementById('qr-full'); if (f && f.style.display === 'flex') drawFullQr();
+  const live = document.getElementById('session-live'); if (live && live.offsetParent && curPeriod.classId) renderSessionQR(curPeriod.classId, curPeriod.slotId);
+} catch (e) {} }, 1000);
 
 function renderDashboardStats() {
   const classId = curPeriod.classId;
@@ -3586,6 +3612,26 @@ function attUnwrap(t) {
   if (!/^https?:\/\//i.test(t)) return t;
   try { const u = new URL(t); return u.searchParams.get('att') || t; } catch (e) { return t; }
 }
+// The code changes every 20 seconds and stops working after about 2 minutes, so a forwarded photo or link is of no use later.
+function sjNowMs() { return Date.now() + ((window.sjSkew && window.sjSkew()) || 0); }
+function attSig(key, t) { let h = 2166136261; const x = key + '#' + t; for (let i = 0; i < x.length; i++) { h ^= x.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function attStamp(base) { const a = base.split('|'); while (a.length < 10) a.push(''); const t = Math.floor(sjNowMs() / 20000) * 20; a[10] = t; a[11] = attSig(a[4], t); return a.join('|'); }
+function attFresh(parts, atMs) { const t = Number(parts[10]); return !!t && parts[11] === attSig(parts[4], t) && Math.abs(atMs / 1000 - t) <= 120; }
+// After a check-in, look at the school copy and send again if it is not there yet.
+async function attConfirm(logId) {
+  let told = false;
+  for (const wait of [4000, 9000, 15000]) {
+    await new Promise(r => setTimeout(r, wait + Math.random() * 4000));
+    if (!sb || !navigator.onLine) continue;
+    try {
+      const r = await sb.from('school_state').select('logs:data->logs').eq('id', 1).maybeSingle();
+      if (r.error || !r.data) continue;
+      if ((r.data.logs || []).some(l => l.id === logId)) { if (!told) { told = true; toast('Received by the school.', 'success'); } }
+      else if (DB.logs.some(l => l.id === logId)) { told = false; saveDB(); }
+    } catch (e) {}
+  }
+  if (!told) toast('Not confirmed yet. Keep the portal open with internet, or ask your teacher to check your name.', 'warning');
+}
 function handleStudentScan(decodedText) {
   decodedText = attUnwrap(decodedText);
   if (isDuplicateScan('student', decodedText)) return;
@@ -3593,6 +3639,8 @@ function handleStudentScan(decodedText) {
   if (parts[0] !== 'ATTENDLY' || parts[1] !== 'SESSION') { toast('This is not a valid session code.', 'error'); beep(220, 200); return; }
   const classId = parts[2], date = parts[3], sessionKey = parts[4];
   if (date !== todayStr()) { toast('This code is not valid for today.', 'error'); beep(220, 200); return; }
+  const openedAt = window.__attAt ? window.__attAt + ((window.sjSkew && window.sjSkew()) || 0) : sjNowMs();
+  if (!attFresh(parts, openedAt)) { toast("This QR is old. Scan the one on your teacher's screen now.", 'error'); beep(220, 200); return; }
   let session = parts[5] ? DB.sessions.find(s => s.id === parts[5] && s.classId === classId && s.date === date)
                            : DB.sessions.find(s => s.classId === classId && s.date === date && !(s.slotId));
   // This phone may be offline or not synced yet and so not know today's session. The code itself carries what is needed.
@@ -3607,13 +3655,18 @@ function handleStudentScan(decodedText) {
   const slot = session.slotId ? findSlot(session.slotId) : null;
   const sameCombined = student.classId !== classId && ((slot && (slot.entry.classIds || []).includes(student.classId)) || (session.classIds || []).includes(student.classId));
   if (student.classId !== classId && !sameCombined) { toast('Your saved profile is not enrolled in this class.', 'error'); beep(220, 200); return; }
-  const target = sameCombined ? getOrCreateSession(student.classId, session.slotId) : session;
+  let target = session;
+  if (sameCombined) {
+    target = DB.sessions.find(x => x.classId === student.classId && x.date === date && (x.slotId || '') === (session.slotId || ''));
+    if (!target) { target = { id: ['sess_c', student.classId, date, session.slotId || ''].join('_'), classId: student.classId, date, slotId: session.slotId || '', subject: session.subject || '', sessionKey, startTime: session.startTime, createdAt: new Date().toISOString() }; DB.sessions.push(target); }
+  }
   if (sameCombined) { if (!target.subject) target.subject = session.subject || ''; if (session.startTime) target.startTime = session.startTime; }
   let already = activeLog(target.id, student.id);
   if (already && already.status === 'pending') { DB.logs = DB.logs.filter(l => l !== already); already = null; }
   if (already) { toast('You are already checked in for this class.', 'warning'); beep(440, 150); return; }
   const status = computeStatus(target);
   logAttendance(target, student, status, 'self');
+  const made = DB.logs[DB.logs.length - 1]; if (made && made.studentId === student.id) attConfirm(made.id);
   beep(880, 140);
   toast('Checked in' + (target.subject ? ' for ' + target.subject : '') + ' — marked ' + status + '.', 'success');
   if (curPeriod.classId === student.classId) renderDashboardStats();
@@ -11901,6 +11954,7 @@ function init() {
       skew = new Date(d).getTime() - Math.round((t0 + t1) / 2); skewKnown = true;
     } catch (e) {}
   }
+  window.sjSkew = () => skew;
   const nowC = () => new Date(Date.now() + skew);
   computeStatus = function (session) {
     const now = nowC(), parts = (session.startTime || '08:00').split(':').map(Number);
@@ -11956,7 +12010,7 @@ function init() {
   }
   function preCheckSelf(text) {
     try {
-      const p = String(text).split('|');
+      const p = attUnwrap(text).split('|');
       if (p[0] === 'ATTENDLY' && p[1] === 'SESSION') {
         if (skewKnown && Math.abs(skew) > 300000) { /* big clock error is handled by using school time, but warn once */ if (!preCheckSelf.w) { preCheckSelf.w = 1; _toast('Your phone clock is ' + Math.round(Math.abs(skew) / 60000) + ' min off. School time will be used.', 'warning'); } }
         const slot = p[8] ? findSlot(p[8]) : null;
@@ -13724,23 +13778,30 @@ html[data-calm="1"] .sj-cal-grid,html[data-calm="1"] .sj-day,html[data-calm="1"]
     var q = new URLSearchParams(location.search), a = q.get('att');
     if (a) { localStorage.setItem(KEY, JSON.stringify({ p: a, t: Date.now() })); q.delete('att'); var rest = q.toString(); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash); }
   } catch (e) {}
-  function take() { try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Date.now() - v.t < 20 * 60 * 1000) return v.p; } catch (e) {} return null; }
+  function read() { try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Date.now() - v.t < 20 * 60 * 1000) return v; } catch (e) {} return null; }
+  function take() { var v = read(); return v && v.p; }
   function clear() { try { localStorage.removeItem(KEY); } catch (e) {} }
   function run() {
     try {
       if (!DB || !DB.auth) return;
-      var p = take(); if (!p) return;
+      var v = read(); if (!v) return;
+      var p = v.p;
       clear();
       if (DB.auth.role !== 'student') { toast('This QR is for students. Open it on the student account.', 'warning'); return; }
       if (typeof goToView === 'function') goToView('attendance');
-      setTimeout(function () { handleStudentScan(p); }, 400);
+      var start = Date.now();
+      (function go() {
+        if (!cloudDocRef && navigator.onLine && Date.now() - start < 9000) return setTimeout(go, 300);
+        window.__attAt = v.t;
+        try { handleStudentScan(p); } finally { window.__attAt = 0; }
+      })();
     } catch (e) { console.error(e); }
   }
   var _sa = window.showApp;
   if (typeof _sa === 'function') { window.showApp = showApp = function () { var r = _sa.apply(this, arguments); setTimeout(run, 900); return r; }; }
   setTimeout(run, 2500);
   // Not signed in yet: tell the student what to do. The check-in happens right after they sign in.
-  setTimeout(function () { try { if (take() && (!DB || !DB.auth)) toast('Sign in as a student and your attendance will be checked in automatically.', 'info', 7000); } catch (e) {} }, 2200);
+  setTimeout(function () { try { if (take() && (!DB || !DB.auth)) toast('Sign in as a student to be checked in. Already signed in on another browser or the installed app? Open that and use Scan inside it.', 'info', 9000); } catch (e) {} }, 2200);
 })();
 </script>
 </body>
