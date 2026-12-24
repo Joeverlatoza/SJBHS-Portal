@@ -1919,6 +1919,14 @@ function getCloudConfig() { return true; }
 // Ids of attendance records this device has already held, so a saved copy can tell "new from another phone" from "removed here".
 const sjSeen = new Set();
 function sjMarkSeen(d) { ['logs', 'sessions'].forEach(k => ((d && d[k]) || []).forEach(x => { if (x && x.id) sjSeen.add(x.id); })); }
+// Removes attendance logs or sessions and remembers their ids, so merging with other phones does not bring them back.
+function dropRecords(kind, keep) {
+  const key = kind === 'logs' ? 'goneLogs' : 'goneSessions', kept = (DB[kind] || []).filter(keep), stay = new Set(kept.map(x => x.id));
+  const gone = (DB[kind] || []).filter(x => x && x.id && !stay.has(x.id)).map(x => x.id);
+  if (gone.length) DB[key] = (DB[key] || []).concat(gone);
+  DB[kind] = kept;
+  if (gone.length && DB.auth && DB.auth.role === 'admin') { let pw = ''; try { pw = sessionStorage.getItem('sj_adm') || ''; } catch (e) {} if (!pw) toast('Log out and log in again as admin so this removal is saved for everyone.', 'warning'); }
+}
 function sjKeepOthers(remote) {
   let added = false;
   ['sessions', 'logs'].forEach(k => {
@@ -1982,6 +1990,12 @@ function mergeOfflineWork(local) {
       const i = DB[k].findIndex(y => y.id === x.id);
       if (i < 0) { DB[k].push(x); changed = true; } else if (k === 'logs' && JSON.stringify(DB[k][i]) !== JSON.stringify(x)) { DB[k][i] = x; changed = true; }
     });
+  });
+  // Removals made on this device while offline stay removed.
+  [['logs', 'goneLogs'], ['sessions', 'goneSessions']].forEach(([k, g]) => {
+    const all = new Set((DB[g] || []).concat(local[g] || []));
+    if (!all.size) return;
+    DB[g] = Array.from(all); const n = (DB[k] || []).length; DB[k] = (DB[k] || []).filter(x => !all.has(x.id)); if (DB[k].length !== n) changed = true;
   });
   // Admin work done on this device that is newer than the cloud copy (term, uploaded program and the schedules it gave to teachers) is kept.
   try {
@@ -2906,7 +2920,7 @@ document.getElementById('dash-class-select').addEventListener('change', e => {
 document.getElementById('dash-follow').addEventListener('click', () => { periodManual = false; autoFollowPeriod(true); renderDashboard(); });
 document.getElementById('dash-regen-qr').addEventListener('click', () => {
   if (!curPeriod.classId) return;
-  DB.sessions = DB.sessions.filter(s => !(s.classId === curPeriod.classId && s.date === todayStr() && (s.slotId || '') === (curPeriod.slotId || '')));
+  dropRecords('sessions', s => !(s.classId === curPeriod.classId && s.date === todayStr() && (s.slotId || '') === (curPeriod.slotId || '')));
   saveDB();
   renderSessionCard();
   renderDashboardStats();
@@ -3556,7 +3570,7 @@ function handleTeacherScan(decodedText) {
   }
   const session = getOrCreateSession(student.classId, curPeriod.slotId);
   let already = activeLog(session.id, student.id);
-  if (already && already.status === 'pending') { DB.logs = DB.logs.filter(l => l !== already); already = null; }
+  if (already && already.status === 'pending') { dropRecords('logs', l => l !== already); already = null; }
   if (already) { toast(student.name + ' is already checked in today.', 'warning'); beep(440, 150); return; }
   const status = computeStatus(session);
   logAttendance(session, student, status, 'scan');
@@ -3658,11 +3672,11 @@ function handleStudentScan(decodedText) {
   let target = session;
   if (sameCombined) {
     target = DB.sessions.find(x => x.classId === student.classId && x.date === date && (x.slotId || '') === (session.slotId || ''));
-    if (!target) { target = { id: ['sess_c', student.classId, date, session.slotId || ''].join('_'), classId: student.classId, date, slotId: session.slotId || '', subject: session.subject || '', sessionKey, startTime: session.startTime, createdAt: new Date().toISOString() }; DB.sessions.push(target); }
+    if (!target) { target = { id: ['sess_c', student.classId, date, session.slotId || ''].join('_'), classId: student.classId, date, slotId: session.slotId || '', subject: session.subject || '', sessionKey, startTime: session.startTime, createdAt: new Date().toISOString() }; if ((DB.goneSessions || []).includes(target.id)) target.id += '_' + Date.now().toString(36); DB.sessions.push(target); }
   }
   if (sameCombined) { if (!target.subject) target.subject = session.subject || ''; if (session.startTime) target.startTime = session.startTime; }
   let already = activeLog(target.id, student.id);
-  if (already && already.status === 'pending') { DB.logs = DB.logs.filter(l => l !== already); already = null; }
+  if (already && already.status === 'pending') { dropRecords('logs', l => l !== already); already = null; }
   if (already) { toast('You are already checked in for this class.', 'warning'); beep(440, 150); return; }
   const status = computeStatus(target);
   logAttendance(target, student, status, 'self');
@@ -3701,7 +3715,7 @@ function setAttendance(studentId, status) {
   const student = DB.students.find(s => s.id === studentId); if (!student) return;
   const session = getOrCreateSession(curPeriod.classId, curPeriod.slotId);
   const cur = activeLog(session.id, studentId);
-  if (status === 'absent') { if (cur) DB.logs = DB.logs.filter(l => l !== cur); }
+  if (status === 'absent') { if (cur) dropRecords('logs', l => l !== cur); }
   else if (cur) { cur.status = status; cur.method = 'teacher'; cur.timestamp = new Date().toISOString(); delete cur.proposed; delete cur.vouchedBy; delete cur.confirmedBy; }
   else logAttendance(session, student, status, 'teacher');
   saveDB(); renderAttendCard(); renderDashboardStats();
@@ -3788,7 +3802,7 @@ function markNoPhone(status) {
   const list = DB.students.filter(s => s.classId === curPeriod.classId && s.noPhone && !s.dropped);
   list.forEach(s => {
     const cur = activeLog(session.id, s.id);
-    if (status === 'absent') { if (cur) DB.logs = DB.logs.filter(l => l !== cur); }
+    if (status === 'absent') { if (cur) dropRecords('logs', l => l !== cur); }
     else if (cur) { cur.status = status; cur.method = 'teacher'; cur.timestamp = new Date().toISOString(); delete cur.proposed; delete cur.vouchedBy; delete cur.confirmedBy; }
     else logAttendance(session, s, status, 'teacher');
   });
@@ -4406,8 +4420,8 @@ document.getElementById('class-form').addEventListener('submit', e => {
 function deleteClass(classId) {
   DB.students = DB.students.filter(s => s.classId !== classId);
   const sessIds = DB.sessions.filter(s => s.classId === classId).map(s => s.id);
-  DB.logs = DB.logs.filter(l => !sessIds.includes(l.sessionId));
-  DB.sessions = DB.sessions.filter(s => s.classId !== classId);
+  dropRecords('logs', l => !sessIds.includes(l.sessionId));
+  dropRecords('sessions', s => s.classId !== classId);
   DB.classes = DB.classes.filter(c => c.id !== classId);
   if (rosterSelectedClassId === classId) rosterSelectedClassId = null;
   saveDB();
@@ -4454,7 +4468,7 @@ document.getElementById('student-form').addEventListener('submit', e => {
 );
 function deleteStudent(studentId) {
   markRemoved(studentId);
-  DB.logs = DB.logs.filter(l => l.studentId !== studentId);
+  dropRecords('logs', l => l.studentId !== studentId);
   DB.students = DB.students.filter(s => s.id !== studentId);
   saveDB();
   toast('Student removed.', 'success');
@@ -10357,7 +10371,7 @@ function removeStudentAccount(id) {
   if (!DB.students.some(x => x.id === id)) return;
   markRemoved(id);
   DB.students = DB.students.filter(x => x.id !== id);
-  DB.logs = DB.logs.filter(l => l.studentId !== id);
+  dropRecords('logs', l => l.studentId !== id);
   DB.grades = DB.grades.filter(g => g.studentId !== id);
   DB.submissions = DB.submissions.filter(x => x.studentId !== id);
   if (DB.settings.bookedSlots && typeof DB.settings.bookedSlots === 'object') { /* appointment slots expire by date; nothing to clean */ }
@@ -10590,7 +10604,7 @@ function removeAllStudents() {
   const ids = new Set(DB.students.map(x => x.id));
   ids.forEach(markRemoved);
   DB.students = [];
-  DB.logs = DB.logs.filter(l => !ids.has(l.studentId));
+  dropRecords('logs', l => !ids.has(l.studentId));
   DB.grades = DB.grades.filter(g => !ids.has(g.studentId));
   DB.submissions = DB.submissions.filter(x => !ids.has(x.studentId));
 }
@@ -12498,8 +12512,8 @@ function init() {
   function wireChecks() {
     $('#pc-body').onclick = e => {
       const b = e.target.closest('[data-fix]'); if (!b) return; const c = checks();
-      if (b.dataset.fix === 'dup') askConfirm(tr('Remove duplicates?', 'Alisin ang doble?'), c.dups.length + ' ' + tr('extra entries will be removed. The first entry stays.', 'extra entry ang aalisin. Mananatili ang una.'), () => { const ids = new Set(c.dups.map(l => l.id)); DB.logs = DB.logs.filter(l => !ids.has(l.id)); audit('data.fix-duplicates', c.dups.length + ' removed'); saveDB(); body(checksHtml()); });
-      if (b.dataset.fix === 'orphan') askConfirm(tr('Remove orphan records?', 'Alisin ang walang kaugnayan?'), c.orphan.length + ' ' + tr('records will be removed.', 'rekord ang aalisin.'), () => { const ids = new Set(c.orphan.map(l => l.id)); DB.logs = DB.logs.filter(l => !ids.has(l.id)); audit('data.fix-orphans', c.orphan.length + ' removed'); saveDB(); body(checksHtml()); });
+      if (b.dataset.fix === 'dup') askConfirm(tr('Remove duplicates?', 'Alisin ang doble?'), c.dups.length + ' ' + tr('extra entries will be removed. The first entry stays.', 'extra entry ang aalisin. Mananatili ang una.'), () => { const ids = new Set(c.dups.map(l => l.id)); dropRecords('logs', l => !ids.has(l.id)); audit('data.fix-duplicates', c.dups.length + ' removed'); saveDB(); body(checksHtml()); });
+      if (b.dataset.fix === 'orphan') askConfirm(tr('Remove orphan records?', 'Alisin ang walang kaugnayan?'), c.orphan.length + ' ' + tr('records will be removed.', 'rekord ang aalisin.'), () => { const ids = new Set(c.orphan.map(l => l.id)); dropRecords('logs', l => !ids.has(l.id)); audit('data.fix-orphans', c.orphan.length + ' removed'); saveDB(); body(checksHtml()); });
     };
   }
   function wireBackup() {
