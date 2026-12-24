@@ -13,3 +13,8 @@ Then bump the `?v=` number on the `<link rel="stylesheet" href="tailwind.css?v=1
 Phones forced into "desktop site" mode rescale the layout breakpoints at runtime (`window.__fitK`), which a fixed
 stylesheet cannot follow. Only in that case does the page load the Tailwind runtime builder instead (see the loader
 script just before `</head>`).
+
+## Files
+
+`index.html` is the page, `app.js` is the main program, `cn-audio.js` holds the spoken counselling audio (loaded after the page), and `assets/` holds the pictures.
+After editing `app.js` or `cn-audio.js`, change its `?v=` in `index.html` (or in `app.js` for the audio) and in `sw.js`, and raise the cache name in `sw.js`.

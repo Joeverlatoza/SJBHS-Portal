@@ -4,7 +4,7 @@ const maroon = { 50: '#fbf1f2', 100: '#f5dde0', 200: '#e9bcc2', 300: '#d78f99', 
 const neutral = { 50: '#f8f6f5', 100: '#f1eeed', 200: '#e5e1df', 300: '#d0cac8', 400: '#9d9795', 500: '#6e6866', 600: '#524d4b', 700: '#3c3836', 800: '#272322', 900: '#1a1716', 950: '#110e0e' };
 module.exports = {
   darkMode: 'class',
-  content: ['./index.html', './bg-pack.js', './help-pack.js'],
+  content: ['./index.html', './app.js', './bg-pack.js', './help-pack.js'],
   theme: { extend: {
     fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
     colors: { indigo: maroon, teal: maroon, slate: neutral },
