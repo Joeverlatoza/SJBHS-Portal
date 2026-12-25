@@ -90,7 +90,7 @@ let sb = null, cloudDocRef = null, cloudApplyingRemote = false, cloudWriteTimer 
 function getCloudConfig() { return true; }
 // Ids of attendance records this device has already held, so a saved copy can tell "new from another phone" from "removed here".
 const sjSeen = new Set();
-function sjMarkSeen(d) { ['logs', 'sessions'].forEach(k => ((d && d[k]) || []).forEach(x => { if (x && x.id) sjSeen.add(x.id); })); }
+function sjMarkSeen(d) { ['logs', 'sessions', 'subjects', 'posts', 'grades', 'submissions'].forEach(k => ((d && d[k]) || []).forEach(x => { if (x && x.id) sjSeen.add(x.id); })); }
 // Removes attendance logs or sessions and remembers their ids, so merging with other phones does not bring them back.
 function dropRecords(kind, keep) {
   const key = kind === 'logs' ? 'goneLogs' : 'goneSessions', kept = (DB[kind] || []).filter(keep), stay = new Set(kept.map(x => x.id));
@@ -101,11 +101,15 @@ function dropRecords(kind, keep) {
 }
 function sjKeepOthers(remote) {
   let added = false;
-  ['sessions', 'logs'].forEach(k => {
+  // Also lessons, quizzes, grades and answers that another teacher or student saved since this phone last loaded.
+  ['sessions', 'logs', 'subjects', 'posts', 'grades', 'submissions'].forEach(k => {
     DB[k] = DB[k] || [];
     const have = new Set(DB[k].map(x => x.id));
     (remote[k] || []).forEach(x => {
       if (!x || !x.id || have.has(x.id) || sjSeen.has(x.id)) return;
+      if (k === 'grades' && DB.grades.some(g => g.studentId === x.studentId && g.subjectId === x.subjectId)) return;
+      if ((k === 'posts' || k === 'grades') && x.subjectId && !(DB.subjects || []).some(s => s.id === x.subjectId)) return;
+      if (k === 'submissions' && !(DB.posts || []).some(p => p.id === x.postId)) return;
       if (k === 'logs' && x.status === 'pending' && DB.logs.some(l => l.sessionId === x.sessionId && l.studentId === x.studentId)) return;
       DB[k].push(x); have.add(x.id); added = true;
     });
